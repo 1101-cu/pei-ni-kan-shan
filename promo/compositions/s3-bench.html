@@ -1,0 +1,171 @@
+﻿<template>
+  <style>
+    @font-face { font-family: 'KSSans'; src: url('assets/fonts/NotoSansSC-Regular.ttf') format('truetype'); font-weight: 400; font-display: block; }
+    @font-face { font-family: 'KSSerif'; src: url('assets/fonts/NotoSerifSC-VF.ttf') format('truetype'); font-weight: 200 900; font-display: block; }
+    #s3root {
+      position: absolute; inset: 0; overflow: hidden;
+      background: linear-gradient(155deg, #F8F6F0 0%, #F1EFE7 60%, #E7EDE9 100%);
+      font-family: 'KSSans', sans-serif; -webkit-font-smoothing: antialiased; color: #18201E;
+    }
+    #s3root .grid {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(24,42,38,.038) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(24,42,38,.038) 1px, transparent 1px);
+      background-size: 120px 120px;
+    }
+    #s3root .grain {
+      position: absolute; inset: 0; opacity: .04; pointer-events: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+    }
+    #s3root .eyebrow {
+      position: absolute; left: 0; right: 0; top: 72px; text-align: center;
+      font-size: 20px; letter-spacing: .28em; color: #4E6962; opacity: 0;
+    }
+    #s3root .title {
+      position: absolute; left: 0; right: 0; top: 112px; text-align: center;
+      font-family: 'KSSerif', serif; font-weight: 600; font-size: 72px; letter-spacing: -.015em; opacity: 0;
+    }
+    #s3root .sub {
+      position: absolute; left: 0; right: 0; top: 208px; text-align: center;
+      font-size: 28px; color: #526A64; opacity: 0;
+    }
+
+    /* Staggered Cinema Gallery Stage */
+    #s3root .stage {
+      position: absolute; inset: 0; perspective: 1800px;
+    }
+    #s3root .win {
+      position: absolute; border-radius: 18px; overflow: hidden;
+      background: #FFFFFF;
+      border: 1px solid rgba(28, 60, 54, .16);
+      box-shadow: 0 32px 72px rgba(20, 44, 40, .18), 0 6px 18px rgba(20, 44, 40, .08);
+      transform-origin: 50% 50%;
+      opacity: 0;
+    }
+    #s3root .win-bar {
+      height: 30px; background: #F2F5F3; border-bottom: 1px solid rgba(28,60,54,.08);
+      display: flex; align-items: center; padding: 0 14px; gap: 7px;
+    }
+    #s3root .win-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(36,89,83,.22); display: inline-block; }
+    #s3root .win-bar i:first-child { background: rgba(196,83,60,.55); }
+    #s3root .win-bar span { margin-left: 10px; font-size: 14px; color: #5B736D; letter-spacing: .04em; }
+    #s3root .win img { width: 100%; height: calc(100% - 30px); object-fit: cover; display: block; }
+
+    /* Center hero card + flanking layered depth cards */
+    #s3root #s3-w4 { left: 74px;  top: 392px; width: 460px; height: 310px; z-index: 6; }
+    #s3root #s3-w5 { left: 1386px; top: 392px; width: 460px; height: 310px; z-index: 6; }
+    #s3root #s3-w2 { left: 266px; top: 344px; width: 560px; height: 374px; z-index: 12; }
+    #s3root #s3-w3 { left: 1094px; top: 344px; width: 560px; height: 374px; z-index: 12; }
+    #s3root #s3-w1 { left: 600px; top: 294px; width: 720px; height: 470px; z-index: 24;
+                     box-shadow: 0 46px 110px rgba(18, 42, 38, .26), 0 10px 26px rgba(18, 42, 38, .10); }
+
+    /* Bottom editorial dock pills */
+    #s3root .dock {
+      position: absolute; left: 0; right: 0; bottom: 72px;
+      display: flex; justify-content: center; gap: 18px;
+    }
+    #s3root .dpill {
+      padding: 13px 26px; border-radius: 999px;
+      background: rgba(255,255,255,.88); border: 1px solid rgba(36,89,83,.16);
+      box-shadow: 0 10px 28px rgba(24,50,45,.07);
+      font-size: 28px; color: #4A615B; opacity: 0;
+      display: flex; align-items: center; gap: 10px;
+    }
+    #s3root .dpill b { font-family: 'KSSerif', serif; font-weight: 600; color: #18201E; }
+    #s3root .dpill em { font-style: normal; font-size: 20px; color: #245953; opacity: .7; }
+    #s3root .dpill.active {
+      background: #1C4B45; color: #F5F2EA; border-color: #1C4B45;
+      box-shadow: 0 16px 36px rgba(28, 75, 69, .28);
+    }
+    #s3root .dpill.active b, #s3root .dpill.active em { color: #F5F2EA; opacity: 1; }
+  </style>
+
+  <div id="s3root" data-composition-id="s3" data-width="1920" data-height="1080">
+    <div class="grid"></div>
+    <div class="grain"></div>
+    <div class="eyebrow" id="s3-eye" data-layout-ignore>ACT 02 · ONE WORKSPACE, FIVE STATES</div>
+    <div class="title" id="s3-title">一座工作台，五种陪伴状态。</div>
+    <div class="sub" id="s3-sub">它们不是五个割裂的工具，而是同一个刘看山走进日常的五种形态。</div>
+
+    <div class="stage" id="s3-stage" data-motion-blur="off">
+      <div class="win" id="s3-w4">
+        <div class="win-bar" data-layout-ignore><i></i><i></i><i></i><span>04 · 桌宠与日记</span></div>
+        <img src="assets/ui/pet.png" alt="桌宠与日记">
+      </div>
+      <div class="win" id="s3-w5">
+        <div class="win-bar" data-layout-ignore><i></i><i></i><i></i><span>05 · 模型分配师</span></div>
+        <img src="assets/ui/dispatch.png" alt="模型分配师">
+      </div>
+      <div class="win" id="s3-w2">
+        <div class="win-bar" data-layout-ignore><i></i><i></i><i></i><span>02 · 深夜圆桌</span></div>
+        <img src="assets/ui/roundtable.png" alt="深夜圆桌">
+      </div>
+      <div class="win" id="s3-w3">
+        <div class="win-bar" data-layout-ignore><i></i><i></i><i></i><span>03 · Idea 开源社区</span></div>
+        <img src="assets/ui/ideas.png" alt="Idea 开源社区">
+      </div>
+      <div class="win" id="s3-w1">
+        <div class="win-bar" data-layout-ignore><i></i><i></i><i></i><span>01 · 围读工作台</span></div>
+        <img src="assets/ui/review.png" alt="围读">
+      </div>
+    </div>
+
+    <div class="dock" id="s3-dock">
+      <div class="dpill" id="s3-p1"><em data-layout-ignore>01</em><b>围读</b></div>
+      <div class="dpill" id="s3-p2"><em data-layout-ignore>02</em><b>深夜圆桌</b></div>
+      <div class="dpill" id="s3-p3"><em data-layout-ignore>03</em><b>Idea 开源社区</b></div>
+      <div class="dpill" id="s3-p4"><em data-layout-ignore>04</em><b>桌宠与日记</b></div>
+      <div class="dpill" id="s3-p5"><em data-layout-ignore>05</em><b>模型分配师</b></div>
+    </div>
+  </div>
+
+  <script>
+    gsap.defaults({ immediateRender: false });
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#s3-eye', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .45, ease: 'power3.out' }, .15);
+    tl.fromTo('#s3-title', { opacity: 0, y: 24, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .6, ease: 'power4.out' }, .35);
+    tl.fromTo('#s3-sub', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .5, ease: 'power3.out' }, .75);
+
+    // Center card enters first, then symmetrical wings fan out smoothly
+    tl.fromTo('#s3-w1', { opacity: 0, y: 42, scale: .92 }, { opacity: 1, y: 0, scale: 1, duration: .72, ease: 'power4.out' }, 1.1);
+    tl.fromTo('#s3-w2', { opacity: 0, x: 110, y: 26, scale: .9 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: .72, ease: 'power4.out' }, 1.38);
+    tl.fromTo('#s3-w3', { opacity: 0, x: -110, y: 26, scale: .9 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: .72, ease: 'power4.out' }, 1.38);
+    tl.fromTo('#s3-w4', { opacity: 0, x: 140, y: 24, scale: .88 }, { opacity: .92, x: 0, y: 0, scale: 1, duration: .72, ease: 'power4.out' }, 1.66);
+    tl.fromTo('#s3-w5', { opacity: 0, x: -140, y: 24, scale: .88 }, { opacity: .92, x: 0, y: 0, scale: 1, duration: .72, ease: 'power4.out' }, 1.66);
+
+    const pills = ['#s3-p1', '#s3-p2', '#s3-p3', '#s3-p4', '#s3-p5'];
+    pills.forEach((sel, i) => {
+      tl.fromTo(sel, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .4, ease: 'power3.out' }, 2.1 + i * 0.13);
+    });
+
+    // Sequential living highlight sweep across 01 -> 02 -> 03 -> 04 -> 05 -> back to 01
+    function pulsePill(sel, at, hold) {
+      tl.to(sel, { backgroundColor: '#1C4B45', borderColor: '#1C4B45', boxShadow: '0 16px 36px rgba(28,75,69,.28)', y: -4, duration: .2, ease: 'power2.out', overwrite: 'auto' }, at);
+      tl.to(sel + ' b, ' + sel + ' em', { color: '#F5F2EA', opacity: 1, duration: .2, ease: 'power2.out', overwrite: 'auto' }, at);
+      if (hold > 0) {
+        tl.to(sel, { backgroundColor: 'rgba(255,255,255,0.88)', borderColor: 'rgba(36,89,83,0.16)', boxShadow: '0 10px 28px rgba(24,50,45,.07)', y: 0, duration: .2, ease: 'power2.in', overwrite: 'auto' }, at + hold);
+        tl.to(sel + ' b', { color: '#18201E', duration: .2, ease: 'power2.in', overwrite: 'auto' }, at + hold);
+        tl.to(sel + ' em', { color: '#245953', opacity: .7, duration: .2, ease: 'power2.in', overwrite: 'auto' }, at + hold);
+      }
+    }
+    pulsePill('#s3-p1', 2.85, .48);
+    pulsePill('#s3-p2', 3.40, .48);
+    pulsePill('#s3-p3', 3.95, .48);
+    pulsePill('#s3-p4', 4.50, .48);
+    pulsePill('#s3-p5', 5.05, .48);
+    pulsePill('#s3-p1', 5.65, 0);
+
+    // Subtle floating gallery drift
+    tl.fromTo('#s3-stage', { scale: 1 }, { scale: 1.028, duration: 3.6, ease: 'none' }, 2.6);
+
+    // Cinema dolly focus into Review (w1)
+    tl.to(['#s3-eye', '#s3-title', '#s3-sub', '#s3-dock'], { opacity: 0, duration: .4, ease: 'power2.in' }, 6.35);
+    tl.to(['#s3-w2', '#s3-w3', '#s3-w4', '#s3-w5'], { opacity: 0, scale: .92, duration: .55, ease: 'power2.inOut' }, 6.4);
+    tl.to('#s3-w1', { scale: 2.38, y: 18, duration: 1.45, ease: 'power3.inOut' }, 6.65);
+    tl.to('#s3-w1', { opacity: 0, duration: .42, ease: 'power2.in' }, 8.5);
+
+    window.__timelines["s3"] = tl;
+  </script>
+</template>

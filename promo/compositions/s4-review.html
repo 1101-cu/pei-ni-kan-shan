@@ -1,0 +1,498 @@
+﻿<template>
+  <style>
+    @font-face { font-family: 'KSSans'; src: url('assets/fonts/NotoSansSC-Regular.ttf') format('truetype'); font-weight: 400; font-display: block; }
+    @font-face { font-family: 'KSSerif'; src: url('assets/fonts/NotoSerifSC-VF.ttf') format('truetype'); font-weight: 200 900; font-display: block; }
+    #s4root {
+      position: absolute; inset: 0; overflow: hidden;
+      background: linear-gradient(155deg, #F8F6F0 0%, #F1EFE7 62%, #E8ECE7 100%);
+      font-family: 'KSSans', sans-serif; -webkit-font-smoothing: antialiased; color: #18201E;
+    }
+    #s4root .grid {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(24,42,38,.038) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(24,42,38,.038) 1px, transparent 1px);
+      background-size: 120px 120px;
+    }
+    #s4root .grain {
+      position: absolute; inset: 0; opacity: .04; pointer-events: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+    }
+
+    /* Editorial Top Bars (Beat A & Beat B occupy same anchor, never visible simultaneously) */
+    #s4root .topbar {
+      position: absolute; left: 96px; right: 96px; top: 52px;
+      display: flex; align-items: flex-end; justify-content: space-between;
+      padding-bottom: 22px; border-bottom: 1px solid rgba(28, 60, 54, .14);
+    }
+    #s4root .chapter { font-size: 20px; letter-spacing: .24em; color: #4E6962; margin-bottom: 8px; opacity: 0; }
+    #s4root .title {
+      font-family: 'KSSerif', serif; font-weight: 600; font-size: 58px; line-height: 1.1;
+      letter-spacing: -.015em; color: #18201E; opacity: 0;
+    }
+    #s4root .slogan {
+      max-width: 960px; text-align: right; font-family: 'KSSerif', serif; font-weight: 600;
+      font-size: 35px; line-height: 1.38; color: #245953; opacity: 0;
+    }
+    #s4root .slogan em { font-style: normal; color: #C4533C; }
+
+    /* ================= BEAT A: FIVE-PERSONA DESKTOP OVERVIEW ================= */
+    /* Exact 1707:1044 native aspect viewport (1088 x 666) -> 0% bottom/side crop! */
+    #s4root .device {
+      position: absolute; left: 96px; top: 196px; width: 1088px; height: 698px;
+      border-radius: 20px; overflow: hidden; background: #FFFFFF;
+      border: 1px solid rgba(28, 60, 54, .16);
+      box-shadow: 0 38px 90px rgba(20, 44, 40, .18), 0 8px 22px rgba(20, 44, 40, .08);
+      opacity: 0;
+    }
+    #s4root .device-bar {
+      height: 32px; background: #F1F5F3; border-bottom: 1px solid rgba(28,60,54,.08);
+      display: flex; align-items: center; padding: 0 18px; gap: 8px; position: relative; z-index: 4;
+    }
+    #s4root .device-bar i { width: 10px; height: 10px; border-radius: 50%; background: rgba(36,89,83,.22); display: inline-block; }
+    #s4root .device-bar i:first-child { background: #D8745A; }
+    #s4root .device-bar span { margin-left: 12px; font-size: 16px; color: #546B65; letter-spacing: .04em; }
+    #s4root .viewport { position: relative; width: 100%; height: calc(100% - 32px); overflow: hidden; background: #F8F7F2; }
+    #s4root .viewport img {
+      position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: 0% 0%; transform-origin: 0% 0%;
+    }
+    #s4root .sweep {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      background: linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.32) 50%, rgba(255,255,255,0) 65%);
+      transform: translateX(-110%);
+    }
+    /* Reticle locking onto bottom-right 知乎参考 panel before cutting to Beat B */
+    #s4root .focus-box {
+      position: absolute; left: 55.4%; top: 71.4%; width: 43.6%; height: 27.4%; z-index: 8;
+      border-radius: 14px; border: 3px solid #C4533C;
+      background: rgba(196, 83, 60, .06);
+      box-shadow: 0 0 0 4px rgba(196, 83, 60, .18), 0 12px 32px rgba(20, 44, 40, .24);
+      opacity: 0; pointer-events: none;
+    }
+    #s4root .focus-tag {
+      position: absolute; right: 10px; top: -38px;
+      padding: 5px 14px; border-radius: 999px; background: #C4533C; color: #FFFFFF;
+      font-size: 17px; letter-spacing: .04em; white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(196, 83, 60, .32);
+    }
+
+    /* Right Side Editorial Pillar Rail (widened to 588px for museum breathing room) */
+    #s4root .rail {
+      position: absolute; left: 1236px; top: 196px; width: 588px; height: 792px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    #s4root .rail-head {
+      font-size: 20px; letter-spacing: .22em; color: #526B65; padding-bottom: 12px;
+      border-bottom: 1px solid rgba(28,60,54,.14); opacity: 0;
+    }
+    #s4root .mcard {
+      padding: 20px 26px; border-radius: 16px;
+      background: rgba(255,255,255,.84); border: 1px solid rgba(28,60,54,.12);
+      box-shadow: 0 10px 26px rgba(24,48,43,.06);
+      display: flex; align-items: baseline; justify-content: space-between;
+      opacity: 0;
+    }
+    #s4root .mcard b { font-family: 'KSSerif', serif; font-weight: 600; font-size: 32px; color: #18201E; }
+    #s4root .mcard span { font-size: 24px; color: #546A64; }
+
+    #s4root .flow-box {
+      padding: 24px 28px; border-radius: 16px;
+      background: #142622; color: #F5F2EA;
+      box-shadow: 0 22px 46px rgba(18,38,34,.20);
+      opacity: 0;
+    }
+    #s4root .flow-box i {
+      display: block; font-style: normal; font-size: 18px; letter-spacing: .2em;
+      color: #C9A978; margin-bottom: 8px;
+    }
+    #s4root .flow-box p {
+      margin: 0; font-family: 'KSSerif', serif; font-size: 28px; line-height: 1.48; color: #F5F2EA;
+    }
+
+    /* Dedicated Dark HUD Bar BELOW Device (Zero UI Overlap) */
+    #s4root .hud {
+      position: absolute; left: 96px; top: 916px; width: 1088px; height: 72px; box-sizing: border-box;
+      padding: 0 28px; border-radius: 18px;
+      background: #142622;
+      border: 1px solid rgba(245,242,234,.14);
+      box-shadow: 0 20px 44px rgba(18,38,34,.18);
+      font-size: 25px; color: #F5F2EA; opacity: 0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    #s4root .hud em { font-style: normal; color: #E27A5F; font-weight: 600; }
+    #s4root .hud i { font-style: normal; font-size: 18px; letter-spacing: .16em; color: #C9A978; white-space: nowrap; }
+
+    /* ================= BEAT B: ZHIHU DISCUSSION CONTRAST SHOT ================= */
+    #s4root .b-left {
+      position: absolute; left: 96px; top: 204px; width: 736px; height: 784px;
+      display: flex; flex-direction: column; gap: 24px;
+    }
+    #s4root .quote-card {
+      height: 238px; box-sizing: border-box; padding: 24px 28px; border-radius: 20px;
+      background: rgba(255,255,255,.92); border: 1px solid rgba(28,60,54,.14);
+      box-shadow: 0 18px 42px rgba(20,44,40,.08);
+      display: flex; flex-direction: column; justify-content: space-between;
+      opacity: 0;
+    }
+    #s4root .qc-eye {
+      font-size: 17px; letter-spacing: .16em; color: #C4533C; font-weight: 600;
+    }
+    #s4root .qc-text {
+      font-family: 'KSSerif', serif; font-weight: 600; font-size: 25px; line-height: 1.56; color: #18201E;
+    }
+    #s4root .qc-text mark {
+      background: rgba(226, 122, 95, .20); color: #A63A24; padding: 1px 7px; border-radius: 6px;
+      border-bottom: 2px solid #C4533C; white-space: nowrap; display: inline-block;
+    }
+    #s4root .qc-tags {
+      display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
+    }
+    #s4root .qc-tags span.lbl { font-size: 18px; color: #546A64; margin-right: 4px; white-space: nowrap; }
+    #s4root .qc-tags span.chip {
+      padding: 5px 14px; border-radius: 999px; font-size: 18px; white-space: nowrap;
+      background: #E8F0ED; color: #1B4B45; border: 1px solid rgba(27,75,69,.18);
+    }
+
+    #s4root .macro-card {
+      height: 378px; box-sizing: border-box; border-radius: 20px; overflow: hidden;
+      background: #FFFFFF; border: 1px solid rgba(28,60,54,.18);
+      box-shadow: 0 28px 66px rgba(20,44,40,.16);
+      display: flex; flex-direction: column;
+      opacity: 0;
+    }
+    #s4root .macro-stage {
+      position: relative; flex: 1; background: #DCE5E2;
+      display: flex; align-items: center; justify-content: center; padding: 18px; overflow: hidden;
+    }
+    #s4root .macro-img-wrap {
+      position: relative; width: 100%; line-height: 0;
+    }
+    #s4root .macro-img-wrap img {
+      width: 100%; height: auto; display: block;
+      border-radius: 10px; border: 1px solid rgba(28,60,54,.14);
+      box-shadow: 0 12px 28px rgba(18,38,34,.14);
+    }
+    #s4root .macro-ring {
+      position: absolute; left: 2.2%; right: 2.2%; top: 45.5%; bottom: 3.5%;
+      border-radius: 8px; border: 2.5px solid #1B4B45;
+      background: rgba(27, 75, 69, .06);
+      box-shadow: 0 0 0 4px rgba(27, 75, 69, .14);
+      pointer-events: none; opacity: 0;
+    }
+
+    #s4root .bridge-card {
+      height: 120px; box-sizing: border-box; padding: 20px 26px; border-radius: 18px;
+      background: #142622; color: #F5F2EA;
+      box-shadow: 0 20px 42px rgba(18,38,34,.18);
+      display: flex; flex-direction: column; justify-content: center; gap: 8px;
+      opacity: 0;
+    }
+    #s4root .bridge-card i {
+      font-style: normal; font-size: 16px; letter-spacing: .18em; color: #C9A978;
+    }
+    #s4root .bridge-card p {
+      margin: 0; font-size: 22px; color: #F5F2EA; line-height: 1.35;
+    }
+
+    /* Center SVG Data Bridge */
+    #s4root .b-mid {
+      position: absolute; left: 836px; top: 204px; width: 92px; height: 784px;
+      pointer-events: none; opacity: 0;
+    }
+
+    /* Right Column: Real Zhihu Discussion Contrast Board */
+    #s4root .b-right {
+      position: absolute; left: 932px; top: 204px; width: 892px; height: 784px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+    #s4root .r-head {
+      height: 44px; display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 10px; box-sizing: border-box;
+      border-bottom: 1px solid rgba(28,60,54,.14);
+      opacity: 0;
+    }
+    #s4root .zh-brand { display: flex; align-items: center; gap: 12px; }
+    #s4root .zh-badge {
+      width: 30px; height: 30px; border-radius: 8px; background: #1772F6; color: #FFFFFF;
+      font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 14px rgba(23,114,246,.24);
+    }
+    #s4root .zh-brand b { font-family: 'KSSerif', serif; font-size: 24px; color: #18201E; }
+    #s4root .r-head span { font-size: 19px; color: #4E6962; letter-spacing: .04em; }
+
+    #s4root .zh-card {
+      height: 240px; box-sizing: border-box; padding: 22px 26px; border-radius: 20px;
+      background: rgba(255,255,255,.94); border: 1px solid rgba(28,60,54,.12);
+      box-shadow: 0 16px 40px rgba(20,44,40,.08);
+      display: flex; flex-direction: column; justify-content: space-between;
+      opacity: 0;
+    }
+    #s4root .zh-card.pro { border-left: 6px solid #1B4B45; }
+    #s4root .zh-card.con { border-left: 6px solid #C4533C; }
+    #s4root .zh-top { display: flex; align-items: center; justify-content: space-between; }
+    #s4root .zh-pill {
+      padding: 5px 14px; border-radius: 999px; font-size: 17px; color: #FFFFFF; letter-spacing: .04em;
+    }
+    #s4root .zh-card.pro .zh-pill { background: #1B4B45; }
+    #s4root .zh-card.con .zh-pill { background: #C4533C; }
+    #s4root .zh-meta { font-size: 18px; color: #546A64; }
+    #s4root .zh-q {
+      font-family: 'KSSerif', serif; font-weight: 600; font-size: 27px; line-height: 1.3; color: #18201E;
+    }
+    #s4root .zh-body { font-size: 21px; line-height: 1.48; color: #31443F; }
+    #s4root .zh-act { font-size: 19px; font-weight: 600; }
+    #s4root .zh-card.pro .zh-act { color: #1B4B45; }
+    #s4root .zh-card.con .zh-act { color: #C4533C; }
+
+    #s4root .diff-bar {
+      height: 200px; box-sizing: border-box; padding: 22px 28px; border-radius: 20px;
+      background: #142622; color: #F5F2EA;
+      border: 1px solid rgba(201,169,120,.28);
+      box-shadow: 0 24px 52px rgba(18,38,34,.22);
+      display: flex; flex-direction: column; justify-content: space-between;
+      opacity: 0;
+    }
+    #s4root .diff-top { display: flex; align-items: center; justify-content: space-between; }
+    #s4root .diff-top i { font-style: normal; font-size: 17px; letter-spacing: .16em; color: #C9A978; }
+    #s4root .diff-top span {
+      padding: 4px 14px; border-radius: 999px; font-size: 16px; color: #F5F2EA;
+      border: 1px solid rgba(201,169,120,.45); background: rgba(201,169,120,.12);
+    }
+    #s4root .diff-old {
+      font-size: 20px; color: rgba(245,242,234,.58); text-decoration: line-through;
+    }
+    #s4root .diff-new {
+      font-family: 'KSSerif', serif; font-weight: 600; font-size: 23.5px; line-height: 1.4; color: #F5F2EA;
+      white-space: nowrap;
+    }
+    #s4root .diff-new em { font-style: normal; color: #E27A5F; }
+  </style>
+
+  <div id="s4root" data-composition-id="s4" data-width="1920" data-height="1080">
+    <div class="grid"></div>
+    <div class="grain"></div>
+
+    <!-- ================= BEAT A: FIVE-PERSONA OVERVIEW (0 - 9.0s) ================= -->
+    <div class="topbar" id="s4-top-a">
+      <div>
+        <div class="chapter" id="s4-ch" data-layout-ignore>01 / 05 · PRE-PUBLISH REVIEW</div>
+        <div class="title" id="s4-title">发布前围读</div>
+      </div>
+      <div class="slogan" id="s4-slogan">不是替你写，而是替你先听见<em>评论区的五种停顿</em>。</div>
+    </div>
+
+    <div class="device" id="s4-dev" data-motion-blur="off">
+      <div class="device-bar" data-layout-ignore><i></i><i></i><i></i><span>陪你看山 · 围读 · 五座山对抗式评审 + 知乎参考</span></div>
+      <div class="viewport">
+        <img id="s4-img" src="assets/ui/review.png" alt="围读界面">
+        <div class="sweep" id="s4-sweep"></div>
+        <div class="focus-box" id="s4-focus">
+          <div class="focus-tag" data-layout-ignore>即将展开 · 对照知乎真实讨论 ↗</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud" id="s4-hud">
+      <span><em>点击引用句</em>直达左侧原文 · 一键应用改写与撤销 · <em>对照知乎真实讨论</em></span>
+      <i data-layout-ignore>LIVE WORKSPACE</i>
+    </div>
+
+    <div class="rail">
+      <div class="rail-head" id="s4-rh" data-layout-ignore>THE FIVE PERSONAS · 五座山视角</div>
+      <div class="mcard" id="s4-m1"><b>温 · 温柔</b><span data-layout-ignore>共情开头与节奏</span></div>
+      <div class="mcard" id="s4-m2"><b>陈 · 考据</b><span data-layout-ignore>挑出绝对化表述</span></div>
+      <div class="mcard" id="s4-m3"><b>阿柚 · 傲娇</b><span data-layout-ignore>切分冗长句式</span></div>
+      <div class="mcard" id="s4-m4"><b>小满 · 亲历</b><span data-layout-ignore>追问真实细节</span></div>
+      <div class="mcard" id="s4-m5"><b>大鹏 · 行动</b><span data-layout-ignore>补上可执行验证</span></div>
+      <div class="flow-box" id="s4-fb">
+        <i data-layout-ignore>PUBLISH CONFIDENCE</i>
+        <p>把「发出去怕被怼」变成发布前的底气。</p>
+      </div>
+    </div>
+
+    <!-- ================= BEAT B: ZHIHU DISCUSSION CONTRAST (9.1 - 17.0s) ================= -->
+    <div class="topbar" id="s4-top-b">
+      <div>
+        <div class="chapter" id="s4b-ch" data-layout-ignore>01 / 05 · ZHIHU DISCUSSION CONTRAST</div>
+        <div class="title" id="s4b-title">围读 · 对照知乎讨论</div>
+      </div>
+      <div class="slogan" id="s4b-slogan">不只 AI 模拟评审，更把草稿放进<em>知乎真实讨论</em>里校验。</div>
+    </div>
+
+    <div class="b-left">
+      <div class="quote-card" id="s4b-quote">
+        <div class="qc-eye" data-layout-ignore>STEP 01 · 自动定位高危原句与检索词</div>
+        <div class="qc-text">「找实习时，我认为<mark>所有人</mark>都应该<br>优先考虑<mark>名气大的公司</mark>。」</div>
+        <div class="qc-tags">
+          <span class="lbl" data-layout-ignore>提取词</span>
+          <span class="chip" data-layout-ignore>实习</span>
+          <span class="chip" data-layout-ignore>岗位匹配</span>
+          <span class="chip" data-layout-ignore>公司名气</span>
+          <span class="chip" data-layout-ignore>面试</span>
+        </div>
+      </div>
+
+      <div class="macro-card" id="s4b-macro" data-motion-blur="off">
+        <div class="device-bar" data-layout-ignore><i></i><i></i><i></i><span>实机客户端 · 「知乎参考」检索面板特写</span></div>
+        <div class="macro-stage">
+          <div class="macro-img-wrap">
+            <img id="s4b-crop" src="assets/ui/review-zhihu-ref.png" alt="实机知乎参考面板特写">
+            <div class="macro-ring" id="s4b-ring"></div>
+          </div>
+          <div class="sweep" id="s4b-sweep" data-layout-allow-overflow></div>
+        </div>
+      </div>
+
+      <div class="bridge-card" id="s4b-bridge">
+        <i data-layout-ignore>REAL-TIME ZHIHU ECOSYSTEM</i>
+        <p>接入知乎搜索 API · 无密钥亦可一键直达知乎站内原问答</p>
+      </div>
+    </div>
+
+    <svg class="b-mid" id="s4b-mid" viewBox="0 0 92 784" fill="none" data-layout-ignore>
+      <path d="M0 448 C44 448 44 184 92 184" stroke="rgba(27,75,69,.36)" stroke-width="2.5" stroke-dasharray="6 6"/>
+      <path d="M0 448 C44 448 44 444 92 444" stroke="rgba(196,83,60,.42)" stroke-width="2.5" stroke-dasharray="6 6"/>
+      <path d="M0 448 C44 448 44 684 92 684" stroke="rgba(20,38,34,.34)" stroke-width="2.5" stroke-dasharray="6 6"/>
+      <circle cx="0" cy="448" r="5" fill="#1B4B45"/>
+      <circle cx="92" cy="184" r="5" fill="#1B4B45"/>
+      <circle cx="92" cy="444" r="5" fill="#C4533C"/>
+      <circle cx="92" cy="684" r="5" fill="#142622"/>
+      <circle id="s4b-dot1" cx="0" cy="448" r="6" fill="#1B4B45" opacity="0"/>
+      <circle id="s4b-dot2" cx="0" cy="448" r="6" fill="#E27A5F" opacity="0"/>
+    </svg>
+
+    <div class="b-right">
+      <div class="r-head" id="s4b-rhead">
+        <div class="zh-brand">
+          <div class="zh-badge" data-layout-ignore>知</div>
+          <b>知乎站内真实讨论对照</b>
+        </div>
+        <span data-layout-ignore>高赞共识 × 反方质疑 · 发布前防被怼</span>
+      </div>
+
+      <div class="zh-card pro" id="s4b-c1">
+        <div class="zh-top">
+          <span class="zh-pill" data-layout-ignore>知乎高赞视角 · 一线亲历</span>
+          <span class="zh-meta" data-layout-ignore>知乎热议原题对照</span>
+        </div>
+        <div class="zh-q">第一次找实习，大厂名气和岗位内容哪个更重要？</div>
+        <div class="zh-body">「如果进大厂只做边缘打杂、简历写不出独立产出，秋招反而容易被面试官追问细节。」</div>
+        <div class="zh-act" data-layout-ignore>✓ 印证你的亲历故事 · 保留「面试先问每周三件事」作为核心干货</div>
+      </div>
+
+      <div class="zh-card con" id="s4b-c2">
+        <div class="zh-top">
+          <span class="zh-pill" data-layout-ignore>知乎反方视角 · 高频反驳</span>
+          <span class="zh-meta" data-layout-ignore>呼应「陈 · 考据」提醒</span>
+        </div>
+        <div class="zh-q">第一份实习没大厂背书，是不是连简历初筛都过不了？</div>
+        <div class="zh-body">「对跨专业或双非背景，头部平台的简历初筛权重仍是入场券，结论不宜覆盖“所有人”。」</div>
+        <div class="zh-act" data-layout-ignore>⚠ 提前听见评论区杠点 · 在发出去之前收窄绝对化判断</div>
+      </div>
+
+      <div class="diff-bar" id="s4b-diff">
+        <div class="diff-top">
+          <i data-layout-ignore>CONTRAST &amp; ONE-CLICK REWRITE</i>
+          <span data-layout-ignore>一键直达知乎站内原讨论 ↗</span>
+        </div>
+        <div class="diff-old">原句：找实习时，我认为所有人都应该优先考虑名气大的公司。</div>
+        <div class="diff-new">改写：找实习时，<em>我以前会</em>优先考虑名气大的公司，但更应看岗位真实产出。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    gsap.defaults({ immediateRender: false });
+    const tl = gsap.timeline({ paused: true });
+
+    /* ================= BEAT A (0.0s - 9.0s): FIVE-PERSONA OVERVIEW ================= */
+    tl.fromTo('#s4-ch', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .42, ease: 'power3.out' }, .15);
+    tl.fromTo('#s4-title', { opacity: 0, y: 20, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .52, ease: 'power4.out' }, .28);
+    tl.fromTo('#s4-slogan', { opacity: 0, x: 20 }, { opacity: 1, x: 0, duration: .52, ease: 'power3.out' }, .5);
+
+    tl.fromTo('#s4-dev', { opacity: 0, y: 32, scale: .975 }, { opacity: 1, y: 0, scale: 1, duration: .7, ease: 'power4.out' }, .7);
+    tl.fromTo('#s4-sweep', { xPercent: -110 }, { xPercent: 140, duration: 1.05, ease: 'power2.inOut' }, 1.1);
+    tl.fromTo('#s4-hud', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .48, ease: 'power3.out' }, 1.35);
+
+    tl.fromTo('#s4-rh', { opacity: 0 }, { opacity: 1, duration: .38, ease: 'power2.out' }, 1.15);
+    const mcards = ['#s4-m1', '#s4-m2', '#s4-m3', '#s4-m4', '#s4-m5'];
+    mcards.forEach((sel, i) => {
+      tl.fromTo(sel, { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: .38, ease: 'power3.out' }, 1.42 + i * 0.2);
+    });
+    tl.fromTo('#s4-fb', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .46, ease: 'power3.out' }, 2.62);
+
+    // Brisk living spotlight across all 5 persona cards (2.8s -> 7.3s)
+    mcards.forEach((sel, i) => {
+      const start = 2.85 + i * 0.92;
+      tl.to(sel, { backgroundColor: '#1B4B45', borderColor: '#1B4B45', boxShadow: '0 16px 36px rgba(27,75,69,.22)', x: -6, duration: .26, ease: 'power2.out' }, start);
+      tl.to(sel + ' b', { color: '#F5F2EA', duration: .26, ease: 'power2.out' }, start);
+      tl.to(sel + ' span', { color: 'rgba(245,242,234,0.86)', duration: .26, ease: 'power2.out' }, start);
+      if (i < mcards.length - 1) {
+        const end = start + 0.78;
+        tl.to(sel, { backgroundColor: 'rgba(255,255,255,0.84)', borderColor: 'rgba(28,60,54,0.12)', boxShadow: '0 10px 26px rgba(24,48,43,.06)', x: 0, duration: .26, ease: 'power2.in' }, end);
+        tl.to(sel + ' b', { color: '#18201E', duration: .26, ease: 'power2.in' }, end);
+        tl.to(sel + ' span', { color: '#546A64', duration: .26, ease: 'power2.in' }, end);
+      }
+    });
+
+    // Keep real UI 100% uncropped on all 4 edges; lock-on focus box highlights 知乎参考 (7.35s -> 8.55s)
+    tl.fromTo('#s4-focus', { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: .42, ease: 'power3.out' }, 7.35);
+
+    // Clean full fade-out of Beat A BEFORE Beat B appears (zero overlap!)
+    tl.to(['#s4-ch', '#s4-title', '#s4-slogan', '#s4-dev', '#s4-focus', '#s4-hud', '#s4-rh', '#s4-m1', '#s4-m2', '#s4-m3', '#s4-m4', '#s4-m5', '#s4-fb'],
+      { opacity: 0, duration: .38, ease: 'power2.in' }, 8.58);
+
+    /* ================= BEAT B (9.08s - 17.0s): ZHIHU DISCUSSION CONTRAST ================= */
+    tl.fromTo('#s4b-ch', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .38, ease: 'power3.out' }, 9.08);
+    tl.fromTo('#s4b-title', { opacity: 0, y: 18, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .48, ease: 'power4.out' }, 9.18);
+    tl.fromTo('#s4b-slogan', { opacity: 0, x: 18 }, { opacity: 1, x: 0, duration: .48, ease: 'power3.out' }, 9.34);
+
+    tl.fromTo('#s4b-quote', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .46, ease: 'power3.out' }, 9.48);
+    tl.fromTo('#s4b-macro', { opacity: 0, y: 26, scale: .97 }, { opacity: 1, y: 0, scale: 1, duration: .56, ease: 'power4.out' }, 9.72);
+    tl.fromTo('#s4b-sweep', { xPercent: -110 }, { xPercent: 140, duration: 1.0, ease: 'power2.inOut' }, 10.15);
+    tl.fromTo('#s4b-ring', { opacity: 0, scale: 1.03 }, { opacity: 1, scale: 1, duration: .44, ease: 'power2.out' }, 10.55);
+    tl.fromTo('#s4b-bridge', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .44, ease: 'power3.out' }, 10.22);
+
+    tl.fromTo('#s4b-mid', { opacity: 0 }, { opacity: 1, duration: .42, ease: 'power2.out' }, 10.3);
+    tl.fromTo('#s4b-rhead', { opacity: 0, x: 16 }, { opacity: 1, x: 0, duration: .4, ease: 'power3.out' }, 10.28);
+    tl.fromTo('#s4b-c1', { opacity: 0, x: 28 }, { opacity: 1, x: 0, duration: .5, ease: 'power3.out' }, 10.58);
+    tl.fromTo('#s4b-c2', { opacity: 0, x: 28 }, { opacity: 1, x: 0, duration: .5, ease: 'power3.out' }, 11.18);
+    tl.fromTo('#s4b-diff', { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: .54, ease: 'power3.out' }, 11.88);
+
+    // Living energy pulses traveling from real 知乎参考 panel into the 2 Zhihu contrast cards
+    const bez = (t, p0, p1, p2, p3) => {
+      const u = 1 - t;
+      return u*u*u*p0 + 3*u*u*t*p1 + 3*u*t*t*p2 + t*t*t*p3;
+    };
+    const pulse = (sel, yEnd, start, dur) => {
+      const st = { t: 0 };
+      const el = document.querySelector(sel);
+      if (!el) return;
+      tl.to(sel, { opacity: 1, duration: .18, overwrite: 'auto' }, start);
+      tl.to(st, {
+        t: 1, duration: dur, ease: 'power1.inOut',
+        onUpdate: () => {
+          el.setAttribute('cx', bez(st.t, 0, 44, 44, 92).toFixed(1));
+          el.setAttribute('cy', bez(st.t, 448, 448, yEnd, yEnd).toFixed(1));
+        }
+      }, start);
+      tl.to(sel, { opacity: 0, duration: .22, overwrite: 'auto' }, start + dur - .22);
+    };
+    pulse('#s4b-dot1', 184, 10.72, 1.55);
+    pulse('#s4b-dot2', 444, 11.32, 1.55);
+    pulse('#s4b-dot1', 684, 12.85, 1.65);
+    pulse('#s4b-dot2', 184, 13.85, 1.55);
+
+    // Subtle elevation spotlight on the 2 Zhihu discussion cards in sequence
+    tl.to('#s4b-c1', { boxShadow: '0 24px 52px rgba(27,75,69,.18)', x: -6, duration: .36, ease: 'power2.out', overwrite: 'auto' }, 12.2);
+    tl.to('#s4b-c1', { boxShadow: '0 16px 40px rgba(20,44,40,.08)', x: 0, duration: .36, ease: 'power2.in', overwrite: 'auto' }, 13.6);
+    tl.to('#s4b-c2', { boxShadow: '0 24px 52px rgba(196,83,60,.20)', x: -6, duration: .36, ease: 'power2.out', overwrite: 'auto' }, 13.65);
+
+    // Clean exit of Beat B
+    tl.to(['#s4b-ch', '#s4b-title', '#s4b-slogan', '#s4b-quote', '#s4b-macro', '#s4b-bridge', '#s4b-mid', '#s4b-rhead', '#s4b-c1', '#s4b-c2', '#s4b-diff'],
+      { opacity: 0, duration: .46, ease: 'power2.in' }, 16.46);
+
+    window.__timelines["s4"] = tl;
+  </script>
+</template>

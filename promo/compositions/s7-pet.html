@@ -1,0 +1,227 @@
+﻿<template>
+  <style>
+    @font-face { font-family: 'KSSans'; src: url('assets/fonts/NotoSansSC-Regular.ttf') format('truetype'); font-weight: 400; font-display: block; }
+    @font-face { font-family: 'KSSerif'; src: url('assets/fonts/NotoSerifSC-VF.ttf') format('truetype'); font-weight: 200 900; font-display: block; }
+    #s7root {
+      position: absolute; inset: 0; overflow: hidden;
+      background: linear-gradient(155deg, #F8F6F0 0%, #F1EFE7 62%, #E8ECE7 100%);
+      font-family: 'KSSans', sans-serif; -webkit-font-smoothing: antialiased; color: #18201E;
+    }
+    #s7root .grid {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(24,42,38,.038) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(24,42,38,.038) 1px, transparent 1px);
+      background-size: 120px 120px;
+    }
+    #s7root .grain {
+      position: absolute; inset: 0; opacity: .04; pointer-events: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+    }
+
+    #s7root .topbar {
+      position: absolute; left: 96px; right: 96px; top: 56px;
+      display: flex; align-items: flex-end; justify-content: space-between;
+      padding-bottom: 22px; border-bottom: 1px solid rgba(28,60,54,.14);
+    }
+    #s7root .ch { font-size: 20px; letter-spacing: .24em; color: #4E6962; margin-bottom: 8px; opacity: 0; }
+    #s7root .title { font-family: 'KSSerif', serif; font-weight: 600; font-size: 62px; line-height: 1.1; opacity: 0; }
+    #s7root .slogan { font-family: 'KSSerif', serif; font-weight: 600; font-size: 34px; color: #245953; opacity: 0; }
+    #s7root .slogan em { font-style: normal; color: #C4533C; }
+
+    /* Left Living Pet Stage */
+    #s7root .pet-stage {
+      position: absolute; left: 96px; top: 220px; width: 600px; height: 744px;
+      border-radius: 24px;
+      background: linear-gradient(165deg, rgba(255,255,255,.94) 0%, rgba(238,245,242,.86) 100%);
+      border: 1px solid rgba(28,60,54,.14);
+      box-shadow: 0 34px 80px rgba(20,44,40,.12);
+      overflow: hidden; opacity: 0;
+    }
+    #s7root .stage-glow {
+      position: absolute; left: 50%; top: 340px; width: 420px; height: 420px; margin-left: -210px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(46,118,108,.14) 0%, rgba(46,118,108,0) 70%);
+    }
+    #s7root .bubble {
+      position: absolute; left: 40px; right: 40px; top: 36px; padding: 18px 24px;
+      border-radius: 20px 20px 20px 6px;
+      background: #FFFFFF; border: 1px solid rgba(36,89,83,.18);
+      box-shadow: 0 14px 32px rgba(24,50,45,.08);
+      font-size: 28px; line-height: 1.48; color: #1E4D47; opacity: 0;
+    }
+    #s7root .pet-wrap {
+      position: absolute; left: 150px; top: 182px; width: 300px; height: 300px; opacity: 0;
+    }
+    #s7root .pet-wrap img { position: absolute; left: 0; top: 0; width: 300px; height: 300px; object-fit: contain; }
+    #s7root #s7-p-idle { opacity: 1; }
+    #s7root #s7-p-wave, #s7root #s7-p-think, #s7root #s7-p-work { opacity: 0; }
+    #s7root .pet-shadow {
+      position: absolute; left: 190px; top: 472px; width: 220px; height: 20px; border-radius: 50%;
+      background: radial-gradient(rgba(24,52,46,.22), rgba(24,52,46,0)); opacity: 0;
+    }
+    #s7root .pose-tags {
+      position: absolute; left: 32px; right: 32px; bottom: 118px;
+      display: flex; justify-content: center; gap: 10px;
+    }
+    #s7root .ptag {
+      padding: 8px 16px; border-radius: 999px; font-size: 21px; white-space: nowrap;
+      background: rgba(36,89,83,.08); color: #3D5A54; border: 1px solid rgba(36,89,83,.15);
+      opacity: 0;
+    }
+    #s7root .privacy-pill {
+      position: absolute; left: 32px; right: 32px; bottom: 32px;
+      padding: 14px 18px; border-radius: 14px; text-align: center;
+      background: rgba(20,38,34,.065); border: 1px solid rgba(28,60,54,.08);
+      font-size: 21px; white-space: nowrap; color: #3F5752; opacity: 0;
+    }
+    #s7root .privacy-pill b { color: #245953; font-weight: 600; }
+
+    /* Right Column: Diary Card + Real App Preview + Mobile Future Banner */
+    #s7root .right {
+      position: absolute; left: 744px; top: 220px; width: 1080px; height: 744px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    #s7root .diary-card {
+      padding: 32px 38px; border-radius: 22px;
+      background: rgba(255,255,255,.92); border: 1px solid rgba(28,60,54,.14);
+      border-left: 5px solid #C4533C;
+      box-shadow: 0 22px 54px rgba(20,44,40,.08);
+      opacity: 0;
+    }
+    #s7root .diary-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 22px; letter-spacing: .12em; color: #245953;
+    }
+    #s7root .diary-card p {
+      margin: 18px 0 0; font-family: 'KSSerif', serif; font-weight: 600;
+      font-size: 36px; line-height: 1.62; color: #18201E;
+    }
+
+    #s7root .mid-row {
+      display: flex; gap: 24px; height: 264px;
+    }
+    #s7root .mini-ui {
+      flex: 1.2; border-radius: 18px; overflow: hidden; background: #FFFFFF;
+      border: 1px solid rgba(28,60,54,.16);
+      box-shadow: 0 22px 48px rgba(20,44,40,.12);
+      opacity: 0;
+    }
+    #s7root .mini-ui img { width: 100%; height: 100%; object-fit: cover; object-position: 0% 0%; display: block; }
+    #s7root .spec-box {
+      flex: 1; border-radius: 18px; padding: 26px 30px;
+      background: rgba(255,255,255,.86); border: 1px solid rgba(28,60,54,.14);
+      display: flex; flex-direction: column; justify-content: center; gap: 16px;
+      opacity: 0;
+    }
+    #s7root .spec-item { font-size: 28px; color: #18201E; display: flex; align-items: center; gap: 12px; }
+    #s7root .spec-item i { width: 8px; height: 8px; border-radius: 50%; background: #245953; display: inline-block; flex-shrink: 0; }
+
+    #s7root .future-bar {
+      padding: 28px 36px; border-radius: 22px;
+      background: linear-gradient(135deg, #10211E 0%, #193630 100%);
+      color: #F5F2EA;
+      box-shadow: 0 26px 60px rgba(16,33,30,.24);
+      opacity: 0;
+    }
+    #s7root .future-bar i {
+      display: block; font-style: normal; font-size: 18px; letter-spacing: .24em; color: #C9A978; margin-bottom: 10px;
+    }
+    #s7root .future-bar b {
+      display: block; font-family: 'KSSerif', serif; font-weight: 600; font-size: 32px; line-height: 1.48; color: #F5F2EA;
+    }
+    #s7root .future-bar b em { font-style: normal; color: #E27A5F; }
+  </style>
+
+  <div id="s7root" data-composition-id="s7" data-width="1920" data-height="1080">
+    <div class="grid"></div>
+    <div class="grain"></div>
+
+    <div class="topbar">
+      <div>
+        <div class="ch" id="s7-ch" data-layout-ignore>04 / 05 · LIVING COMPANION &amp; DIARY</div>
+        <div class="title" id="s7-title">桌宠与日记</div>
+      </div>
+      <div class="slogan" id="s7-slogan">不止「会动」，让陪伴<em>真正住进日常</em>。</div>
+    </div>
+
+    <div class="pet-stage" id="s7-stage">
+      <div class="stage-glow"></div>
+      <div class="bubble" id="s7-bubble">嗨，写累了就歇会儿，我替你记着刚才那句。</div>
+      <div class="pet-shadow" id="s7-shadow"></div>
+      <div class="pet-wrap" id="s7-pet">
+        <img id="s7-p-idle" src="assets/pet/idle.png" alt="待机">
+        <img id="s7-p-wave" src="assets/pet/wave.png" alt="挥手">
+        <img id="s7-p-think" src="assets/pet/thinking.png" alt="思考">
+        <img id="s7-p-work" src="assets/pet/working.png" alt="办公">
+      </div>
+      <div class="pose-tags">
+        <div class="ptag" id="s7-tg1" data-layout-ignore>6 组透明动图</div>
+        <div class="ptag" id="s7-tg2" data-layout-ignore>5 种人格切换</div>
+        <div class="ptag" id="s7-tg3" data-layout-ignore>无边框悬浮</div>
+      </div>
+      <div class="privacy-pill" id="s7-priv" data-layout-ignore>隐私克制：<b>「观察前台应用」默认关闭</b> · 不读屏幕</div>
+    </div>
+
+    <div class="right">
+      <div class="diary-card" id="s7-diary">
+        <div class="diary-meta" data-layout-ignore><span>11月21日 18:20 · 看山的内心日记</span><span>LOCAL FIRST</span></div>
+        <p>今天翻到一小片掉在窗台的叶子，忽然好奇它是不是也犹豫过要不要落下来。</p>
+      </div>
+
+      <div class="mid-row">
+        <div class="mini-ui" id="s7-ui" data-motion-blur="off"><img src="assets/ui/pet.png" alt="桌宠与日记界面"></div>
+        <div class="spec-box" id="s7-spec">
+          <div class="spec-item"><i></i>支持系统托盘常驻陪伴</div>
+          <div class="spec-item"><i></i>自动衔接围读与圆桌待办</div>
+          <div class="spec-item"><i></i>PC 原生与网页双端体验</div>
+        </div>
+      </div>
+
+      <div class="future-bar" id="s7-future">
+        <i data-layout-ignore>MOBILE ECOSYSTEM VISION · 下一站</i>
+        <b>走向手机端：提醒待办、推荐知乎内容，<em>人人养一只懂你的刘看山</em>。</b>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    gsap.defaults({ immediateRender: false });
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#s7-ch', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .4, ease: 'power3.out' }, .15);
+    tl.fromTo('#s7-title', { opacity: 0, y: 20, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .52, ease: 'power4.out' }, .3);
+    tl.fromTo('#s7-slogan', { opacity: 0, x: 18 }, { opacity: 1, x: 0, duration: .5, ease: 'power3.out' }, .55);
+
+    tl.fromTo('#s7-stage', { opacity: 0, y: 28, scale: .975 }, { opacity: 1, y: 0, scale: 1, duration: .68, ease: 'power4.out' }, .7);
+    tl.fromTo('#s7-pet', { opacity: 0, y: 26, scale: .95 }, { opacity: 1, y: 0, scale: 1, duration: .58, ease: 'power3.out' }, 1.05);
+    tl.fromTo('#s7-shadow', { opacity: 0 }, { opacity: 1, duration: .5, ease: 'power2.out' }, 1.2);
+    tl.fromTo('#s7-bubble', { opacity: 0, y: 12, scale: .96 }, { opacity: 1, y: 0, scale: 1, duration: .48, ease: 'power3.out' }, 1.55);
+
+    // Living multi-pose animation: idle -> wave -> thinking -> working -> idle
+    tl.to('#s7-p-wave', { opacity: 1, duration: .18 }, 1.65);
+    tl.to('#s7-p-idle', { opacity: 0, duration: .18 }, 1.65);
+    tl.to('#s7-p-think', { opacity: 1, duration: .22 }, 3.85);
+    tl.to('#s7-p-wave', { opacity: 0, duration: .22 }, 3.85);
+    tl.to('#s7-p-work', { opacity: 1, duration: .22 }, 6.4);
+    tl.to('#s7-p-think', { opacity: 0, duration: .22 }, 6.4);
+    tl.to('#s7-p-idle', { opacity: 1, duration: .22 }, 8.9);
+    tl.to('#s7-p-work', { opacity: 0, duration: .22 }, 8.9);
+    tl.to('#s7-pet', { y: -10, duration: 9.0, ease: 'sine.inOut' }, 1.8);
+
+    ['#s7-tg1', '#s7-tg2', '#s7-tg3'].forEach((sel, i) => {
+      tl.fromTo(sel, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .38, ease: 'power3.out' }, 2.1 + i * 0.18);
+    });
+    tl.fromTo('#s7-priv', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .45, ease: 'power3.out' }, 2.85);
+
+    tl.fromTo('#s7-diary', { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: .55, ease: 'power4.out' }, 1.6);
+    tl.fromTo('#s7-ui', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .55, ease: 'power3.out' }, 2.45);
+    tl.fromTo('#s7-spec', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .55, ease: 'power3.out' }, 2.75);
+    tl.fromTo('#s7-future', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .58, ease: 'power4.out' }, 4.2);
+
+    tl.fromTo(['#s7-ch', '#s7-title', '#s7-slogan', '#s7-stage', '#s7-diary', '#s7-ui', '#s7-spec', '#s7-future'],
+      { opacity: 1 }, { opacity: 0, duration: .48, ease: 'power2.in' }, 11.45);
+
+    window.__timelines["s7"] = tl;
+  </script>
+</template>

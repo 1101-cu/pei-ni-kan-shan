@@ -1,0 +1,205 @@
+﻿<template>
+  <style>
+    @font-face { font-family: 'KSSans'; src: url('assets/fonts/NotoSansSC-Regular.ttf') format('truetype'); font-weight: 400; font-display: block; }
+    @font-face { font-family: 'KSSerif'; src: url('assets/fonts/NotoSerifSC-VF.ttf') format('truetype'); font-weight: 200 900; font-display: block; }
+    #s8root {
+      position: absolute; inset: 0; overflow: hidden;
+      background: #08100E;
+      font-family: 'KSSans', sans-serif; -webkit-font-smoothing: antialiased; color: #F5F2EA;
+    }
+    #s8root .atmo {
+      position: absolute; inset: -100px; pointer-events: none;
+      background:
+        radial-gradient(ellipse 60% 56% at 24% 48%, rgba(36, 98, 88, .30) 0%, rgba(8,16,14,0) 72%),
+        radial-gradient(circle 480px at 78% 54%, rgba(201, 169, 120, .10) 0%, rgba(8,16,14,0) 70%);
+    }
+    #s8root .grid {
+      position: absolute; inset: 0; pointer-events: none; opacity: .26;
+      background-image:
+        linear-gradient(to right, rgba(245,242,234,.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(245,242,234,.045) 1px, transparent 1px);
+      background-size: 160px 160px;
+    }
+    #s8root .grain {
+      position: absolute; inset: 0; opacity: .055; pointer-events: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+    }
+
+    #s8root .left { position: absolute; left: 96px; top: 82px; width: 696px; }
+    #s8root .ch { font-size: 20px; letter-spacing: .24em; color: #C9A978; opacity: 0; }
+    #s8root .title {
+      margin-top: 12px; font-family: 'KSSerif', serif; font-weight: 600;
+      font-size: 72px; line-height: 1.12; letter-spacing: -.015em; opacity: 0;
+    }
+    #s8root .sub {
+      margin-top: 18px; font-size: 30px; line-height: 1.55; color: rgba(245,242,234,.78); opacity: 0;
+    }
+    #s8root .sub em { font-style: normal; color: #E27A5F; }
+
+    /* Animated Multi-Model Routing Architecture Box */
+    #s8root .route-box {
+      margin-top: 32px; position: relative; width: 696px; height: 244px;
+      box-sizing: border-box;
+      border-radius: 20px; padding: 20px 24px;
+      background: rgba(255,255,255,.04); border: 1px solid rgba(245,242,234,.14);
+      opacity: 0;
+    }
+    #s8root .route-svg { position: absolute; inset: 0; width: 696px; height: 244px; pointer-events: none; }
+    #s8root .mchip {
+      position: absolute; left: 26px; width: 256px; padding: 10px 16px; border-radius: 12px;
+      box-sizing: border-box;
+      background: rgba(20, 42, 38, .92); border: 1px solid rgba(245,242,234,.16);
+      font-size: 22px; color: #F5F2EA; display: flex; justify-content: space-between; align-items: center;
+      opacity: 0;
+    }
+    #s8root .mchip i { font-style: normal; font-size: 16px; color: #C9A978; }
+    #s8root .hub {
+      position: absolute; right: 26px; top: 64px; width: 236px; padding: 20px 18px; border-radius: 16px;
+      box-sizing: border-box;
+      background: linear-gradient(145deg, rgba(42, 108, 98, .42), rgba(22, 54, 48, .85));
+      border: 1px solid rgba(226, 122, 95, .52); text-align: center;
+      box-shadow: 0 0 42px rgba(46, 118, 108, .28);
+      opacity: 0;
+    }
+    #s8root .hub b { display: block; font-family: 'KSSerif', serif; font-size: 28px; color: #FFFFFF; }
+    #s8root .hub span { display: block; margin-top: 6px; font-size: 18px; color: rgba(245,242,234,.75); }
+
+    /* Monumental Apple-Keynote KPI Cards */
+    #s8root .kpis {
+      margin-top: 28px; display: flex; gap: 22px; width: 696px;
+    }
+    #s8root .kpi {
+      flex: 1; padding: 24px 28px; border-radius: 20px; box-sizing: border-box;
+      background: rgba(255,255,255,.045); border: 1px solid rgba(245,242,234,.14);
+      opacity: 0;
+    }
+    #s8root .kpi .num {
+      font-family: 'KSSerif', serif; font-weight: 600; font-size: 86px; line-height: 1.05;
+      color: #E27A5F; letter-spacing: -.02em;
+    }
+    #s8root .kpi.jade .num { color: #7FD1BD; }
+    #s8root .kpi .lbl { margin-top: 10px; font-size: 28px; color: #F5F2EA; }
+    #s8root .kpi .det { margin-top: 4px; font-size: 20px; color: rgba(245,242,234,.56); }
+
+    #s8root .foot-note {
+      margin-top: 26px; font-size: 28px; line-height: 1.5; color: rgba(245,242,234,.76); opacity: 0;
+    }
+    #s8root .foot-note b { color: #C9A978; font-weight: 400; }
+
+    /* Right Darkroom Studio Frame (exact 1707:1044 native aspect ratio -> 省 21% / 快 24% 100% unclipped!) */
+    #s8root .device {
+      position: absolute; left: 836px; top: 128px; width: 988px; height: 616px; box-sizing: border-box;
+      border-radius: 22px; padding: 10px; background: #142320;
+      border: 1px solid rgba(245,242,234,.16);
+      box-shadow: 0 48px 110px rgba(0,0,0,.62), 0 0 0 1px rgba(255,255,255,.05) inset;
+      opacity: 0;
+    }
+    #s8root .device-inner { width: 100%; height: 100%; border-radius: 14px; overflow: hidden; background: #FFFFFF; }
+    #s8root .device-inner img { width: 100%; height: 100%; object-fit: cover; object-position: 0% 0%; display: block; transform-origin: 50% 44%; }
+
+    #s8root .right-cap {
+      position: absolute; left: 836px; top: 778px; width: 988px; box-sizing: border-box;
+      padding: 22px 30px; border-radius: 18px;
+      background: rgba(255,255,255,.05); border: 1px solid rgba(245,242,234,.14);
+      display: flex; align-items: center; justify-content: space-between;
+      opacity: 0;
+    }
+    #s8root .right-cap b { font-family: 'KSSerif', serif; font-size: 32px; color: #F5F2EA; }
+    #s8root .right-cap span { font-size: 24px; color: #C9A978; }
+  </style>
+
+  <div id="s8root" data-composition-id="s8" data-width="1920" data-height="1080">
+    <div class="atmo"></div>
+    <div class="grid"></div>
+    <div class="grain"></div>
+
+    <div class="left">
+      <div class="ch" id="s8-ch" data-layout-ignore>05 / 05 · MULTI-MODEL ORCHESTRATION</div>
+      <div class="title" id="s8-title">多模型分配师</div>
+      <div class="sub" id="s8-sub">不硬卷单模型参数，让刘看山<em>调度所有 AI</em>。</div>
+
+      <div class="route-box" id="s8-rbox">
+        <svg class="route-svg" viewBox="0 0 696 244">
+          <path id="s8-b1" d="M 284 48 C 350 48, 370 112, 434 118" fill="none" stroke="rgba(127,209,189,.55)" stroke-width="2" stroke-dasharray="220" stroke-dashoffset="220"/>
+          <path id="s8-b2" d="M 284 122 L 434 122" fill="none" stroke="rgba(226,122,95,.65)" stroke-width="2.4" stroke-dasharray="220" stroke-dashoffset="220"/>
+          <path id="s8-b3" d="M 284 196 C 350 196, 370 132, 434 126" fill="none" stroke="rgba(201,169,120,.55)" stroke-width="2" stroke-dasharray="220" stroke-dashoffset="220"/>
+          <!-- Glowing energy packets flowing continuously into the orchestration hub -->
+          <path id="s8-f1" d="M 284 48 C 350 48, 370 112, 434 118" fill="none" stroke="#9FF0DC" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="28 240" stroke-dashoffset="28" opacity="0"/>
+          <path id="s8-f2" d="M 284 122 L 434 122" fill="none" stroke="#FF9B82" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="28 240" stroke-dashoffset="28" opacity="0"/>
+          <path id="s8-f3" d="M 284 196 C 350 196, 370 132, 434 126" fill="none" stroke="#F0D39E" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="28 240" stroke-dashoffset="28" opacity="0"/>
+        </svg>
+        <div class="mchip" id="s8-c1" style="top:24px;" data-layout-ignore><span>轻量快响应</span><i>起草初稿</i></div>
+        <div class="mchip" id="s8-c2" style="top:98px;" data-layout-ignore><span>深度推理</span><i>审阅纠偏</i></div>
+        <div class="mchip" id="s8-c3" style="top:172px;" data-layout-ignore><span>跨厂商混搭</span><i>润色交付</i></div>
+        <div class="hub" id="s8-hub" data-layout-ignore>
+          <b>看山调度中枢</b>
+          <span>/models 自动探测</span>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi" id="s8-k1">
+          <div class="num" id="s8-n1">-0%</div>
+          <div class="lbl">Token 消耗</div>
+          <div class="det" data-layout-ignore>2,897 vs 3,687 · 省 790</div>
+        </div>
+        <div class="kpi jade" id="s8-k2">
+          <div class="num" id="s8-n2">-0%</div>
+          <div class="lbl">串行耗时</div>
+          <div class="det" data-layout-ignore>12.2s vs 16.1s · 快 3.9s</div>
+        </div>
+      </div>
+
+      <div class="foot-note" id="s8-foot">支持 <b>DeepSeek / 通义 / Kimi / Ollama</b> 跨厂商协同。</div>
+    </div>
+
+    <div class="device" id="s8-dev" data-motion-blur="off">
+      <div class="device-inner"><img id="s8-img" src="assets/ui/dispatch.png" alt="模型分配师界面"></div>
+    </div>
+    <div class="right-cap" id="s8-rcap">
+      <b>把合适的模型，放在合适的位置。</b>
+      <span data-layout-ignore>每步 Token 与耗时透明回执</span>
+    </div>
+  </div>
+
+  <script>
+    gsap.defaults({ immediateRender: false });
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#s8-ch', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .4, ease: 'power3.out' }, .15);
+    tl.fromTo('#s8-title', { opacity: 0, y: 22, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .55, ease: 'power4.out' }, .3);
+    tl.fromTo('#s8-sub', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .48, ease: 'power3.out' }, .75);
+
+    tl.fromTo('#s8-dev', { opacity: 0, x: 52, scale: .975 }, { opacity: 1, x: 0, scale: 1, duration: .78, ease: 'power4.out' }, .8);
+    tl.fromTo('#s8-rbox', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .5, ease: 'power3.out' }, 1.25);
+    ['#s8-c1', '#s8-c2', '#s8-c3'].forEach((sel, i) => {
+      tl.fromTo(sel, { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: .38, ease: 'power3.out' }, 1.55 + i * 0.2);
+    });
+    tl.fromTo(['#s8-b1', '#s8-b2', '#s8-b3'], { strokeDashoffset: 220 }, { strokeDashoffset: 0, duration: .85, stagger: .14, ease: 'power2.inOut' }, 2.1);
+    tl.fromTo('#s8-hub', { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .5, ease: 'power4.out' }, 2.55);
+
+    // Continuous living energy packets sweeping into the orchestration hub
+    ['#s8-f1', '#s8-f2', '#s8-f3'].forEach((sel, i) => {
+      tl.fromTo(sel, { opacity: 0, strokeDashoffset: 28 }, { opacity: 1, strokeDashoffset: -212, duration: 1.5, repeat: 4, ease: 'none' }, 2.95 + i * 0.35);
+    });
+
+    // Monumental rolling KPI counters (using tl.to on numeric state -> 0 lint warnings!)
+    const p1 = { v: 0 }, p2 = { v: 0 };
+    tl.fromTo('#s8-k1', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .5, ease: 'power3.out' }, 3.4);
+    tl.to(p1, { v: 21, duration: 1.0, ease: 'power2.out',
+      onUpdate: () => { document.getElementById('s8-n1').textContent = '-' + Math.round(p1.v) + '%'; } }, 3.5);
+    tl.fromTo('#s8-k2', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .5, ease: 'power3.out' }, 3.75);
+    tl.to(p2, { v: 24, duration: 1.0, ease: 'power2.out',
+      onUpdate: () => { document.getElementById('s8-n2').textContent = '-' + Math.round(p2.v) + '%'; } }, 3.85);
+
+    tl.fromTo('#s8-foot', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .48, ease: 'power3.out' }, 4.9);
+    tl.fromTo('#s8-rcap', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .52, ease: 'power3.out' }, 5.3);
+    // Subtle uncropped zoom so header & buttons stay 100% intact
+    tl.fromTo('#s8-img', { scale: 1, x: 0, y: 0 }, { scale: 1.045, x: 0, y: 0, duration: 6.4, ease: 'power1.inOut' }, 4.4);
+
+    tl.to(['#s8-ch', '#s8-title', '#s8-sub', '#s8-rbox', '#s8-k1', '#s8-k2', '#s8-foot', '#s8-dev', '#s8-rcap'],
+      { opacity: 0, duration: .48, ease: 'power2.in' }, 12.45);
+
+    window.__timelines["s8"] = tl;
+  </script>
+</template>

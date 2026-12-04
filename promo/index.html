@@ -1,0 +1,102 @@
+﻿<!doctype html>
+<html lang="zh-CN" data-composition-variables='[
+  {"id":"color-obsidian","type":"color","label":"黑曜墨翠","default":"#08100E"},
+  {"id":"color-paper","type":"color","label":"美术馆宣纸","default":"#F6F3EC"},
+  {"id":"color-moss","type":"color","label":"深黛青","default":"#245953"},
+  {"id":"color-accent","type":"color","label":"朱砂金","default":"#E27A5F"},
+  {"id":"color-brass","type":"color","label":"香槟古铜","default":"#C9A978"},
+  {"id":"font-display","type":"string","label":"标题字体","default":"KSSerif"}
+]'>
+<head>
+  <meta charset="utf-8">
+  <title>陪你看山 · 2026 旗舰电影版宣传片</title>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; background: #08100E; }
+    #root {
+      position: relative; width: 1920px; height: 1080px; overflow: hidden;
+      background: #08100E; font-family: sans-serif;
+    }
+    #root .clip { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-start="0" data-duration="116" data-fps="30" data-motion-blur="on"
+       data-width="1920" data-height="1080">
+
+    <!-- 全新 9 幕高定电影级时间线（总计 116 秒 · 含「围读对照知乎讨论」专属特写镜头） -->
+    <div id="s1" class="clip" data-composition-id="s1" data-composition-src="compositions/s1-open.html"
+         data-start="0" data-duration="10" data-track-index="1" data-track-kind="graphics"></div>
+    <div id="s2" class="clip" data-composition-id="s2" data-composition-src="compositions/s2-thesis.html"
+         data-start="10" data-duration="15" data-track-index="1" data-track-kind="graphics"></div>
+    <div id="s3" class="clip" data-composition-id="s3" data-composition-src="compositions/s3-bench.html"
+         data-start="25" data-duration="9" data-track-index="1" data-track-kind="graphics"></div>
+    <div id="s4" class="clip" data-composition-id="s4" data-composition-src="compositions/s4-review.html"
+         data-start="34" data-duration="17" data-track-index="1" data-track-kind="graphics"></div>
+    <div id="s5" class="clip" data-composition-id="s5" data-composition-src="compositions/s5-table.html"
+         data-start="51" data-duration="12" data-track-index="1" data-track-kind="graphics"></div>
+    <div id="s6" class="clip" data-composition-id="s6" data-composition-src="compositions/s6-ideas.html"
+         data-start="63" data-duration="16" data-track-index="1" data-track-kind="graphics"></div>
+    <div id="s7" class="clip" data-composition-id="s7" data-composition-src="compositions/s7-pet.html"
+         data-start="79" data-duration="12" data-track-index="1" data-track-kind="graphics"></div>
+    <div id="s8" class="clip" data-composition-id="s8" data-composition-src="compositions/s8-dispatch.html"
+         data-start="91" data-duration="13" data-track-index="1" data-track-kind="graphics"></div>
+    <div id="s9" class="clip" data-composition-id="s9" data-composition-src="compositions/s9-end.html"
+         data-start="104" data-duration="12" data-track-index="1" data-track-kind="graphics"></div>
+
+    <!-- 背景配乐：新古典钢琴与弦乐电影配乐（单次母带淡入淡出，109.15s 精准回落独奏钢琴） -->
+    <audio id="bgm" src="assets/audio/bed-cinema-within-our-nature.mp3" data-start="0" data-duration="116"
+           data-volume="0.68"></audio>
+
+    <!-- 电影级转场与重音卡点音效 -->
+    <audio id="sw10" src="assets/sfx/whoosh-cinematic.mp3" data-start="9.5" data-volume="0.62"></audio>
+    <audio id="n1" src="assets/sfx/click-soft.mp3" data-start="12.2" data-volume="0.40"></audio>
+    <audio id="n2" src="assets/sfx/click-soft.mp3" data-start="12.44" data-volume="0.38"></audio>
+    <audio id="n3" src="assets/sfx/click-soft.mp3" data-start="12.68" data-volume="0.38"></audio>
+    <audio id="n4" src="assets/sfx/click-soft.mp3" data-start="12.92" data-volume="0.38"></audio>
+    <audio id="n5" src="assets/sfx/click-soft.mp3" data-start="13.16" data-volume="0.40"></audio>
+
+    <!-- 核心判断黑曜幕布重音落点（s2 17.6s） -->
+    <audio id="riser1" src="assets/sfx/riser.mp3" data-start="15.6" data-volume="0.32"></audio>
+    <audio id="imp1" src="assets/sfx/impact-bass-1.mp3" data-start="17.7" data-volume="0.52"></audio>
+    <audio id="ping1" src="assets/sfx/ping.mp3" data-start="19.35" data-volume="0.36"></audio>
+
+    <!-- 工作台 & 发布前围读（五座山 + 对照知乎讨论特写） -->
+    <audio id="sw25" src="assets/sfx/whoosh-short.mp3" data-start="24.6" data-volume="0.60"></audio>
+    <audio id="sw34" src="assets/sfx/whoosh-short.mp3" data-start="33.6" data-volume="0.60"></audio>
+    <audio id="k1" src="assets/sfx/click-soft.mp3" data-start="36.85" data-volume="0.50"></audio>
+    <audio id="k2" src="assets/sfx/click-soft.mp3" data-start="38.69" data-volume="0.50"></audio>
+    <audio id="k3" src="assets/sfx/click-soft.mp3" data-start="41.35" data-volume="0.52"></audio>
+    <audio id="sw43" src="assets/sfx/whoosh-short.mp3" data-start="42.75" data-volume="0.58"></audio>
+    <audio id="pingZh" src="assets/sfx/ping.mp3" data-start="44.58" data-volume="0.40"></audio>
+    <audio id="kZh" src="assets/sfx/click-soft.mp3" data-start="45.88" data-volume="0.50"></audio>
+
+    <!-- 切入深夜圆桌暖灯暗室 -->
+    <audio id="sw51" src="assets/sfx/whoosh-cinematic.mp3" data-start="50.5" data-volume="0.60"></audio>
+    <audio id="k4" src="assets/sfx/click-soft.mp3" data-start="55.2" data-volume="0.55"></audio>
+    <audio id="ping2" src="assets/sfx/ping.mp3" data-start="57.9" data-volume="0.42"></audio>
+
+    <!-- Idea 开源社区：时代跃迁 -> 宣纸巨幕 -->
+    <audio id="sw63" src="assets/sfx/whoosh-short.mp3" data-start="62.6" data-volume="0.56"></audio>
+    <audio id="imp2" src="assets/sfx/impact-bass-1.mp3" data-start="64.55" data-volume="0.44"></audio>
+    <audio id="sw69" src="assets/sfx/whoosh-cinematic.mp3" data-start="69.1" data-volume="0.60"></audio>
+
+    <!-- 桌宠舞台 & 多模型科技暗室 -->
+    <audio id="sw79" src="assets/sfx/whoosh-short.mp3" data-start="78.6" data-volume="0.56"></audio>
+    <audio id="k5" src="assets/sfx/click-soft.mp3" data-start="80.65" data-volume="0.52"></audio>
+    <audio id="sw91" src="assets/sfx/whoosh-cinematic.mp3" data-start="90.5" data-volume="0.62"></audio>
+    <audio id="ping3" src="assets/sfx/ping.mp3" data-start="94.5" data-volume="0.44"></audio>
+    <audio id="ping4" src="assets/sfx/ping.mp3" data-start="94.85" data-volume="0.40"></audio>
+
+    <!-- 终幕回响 & 品牌印章定帧（精准对齐 109.15s 钢琴独奏回落！） -->
+    <audio id="riser2" src="assets/sfx/riser.mp3" data-start="101.8" data-volume="0.38"></audio>
+    <audio id="imp3" src="assets/sfx/impact-bass-1.mp3" data-start="104.0" data-volume="0.52"></audio>
+    <audio id="chime" src="assets/sfx/chime.mp3" data-start="109.15" data-volume="0.62"></audio>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    window.__timelines["main"] = gsap.timeline({ paused: true });
+  </script>
+</body>
+</html>

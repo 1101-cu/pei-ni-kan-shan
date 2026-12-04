@@ -1,0 +1,21 @@
+# Local logs, build artifacts & large distribution binaries (published via Releases)
+logs/
+scripts/
+output/
+Kanshan-Windows-x64.exe
+刘看山素材.zip
+比赛说明.txt
+
+# HyperFrames build cache, rendered videos, heavy font & audio binaries
+promo/.hyperframes/
+promo/out/
+promo/assets/fonts/
+promo/assets/audio/
+
+# Local secrets & OS metadata
+*.dat
+*.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini

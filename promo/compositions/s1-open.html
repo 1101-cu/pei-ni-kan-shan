@@ -1,0 +1,128 @@
+﻿<template>
+  <style>
+    @font-face { font-family: 'KSSans'; src: url('assets/fonts/NotoSansSC-Regular.ttf') format('truetype'); font-weight: 400; font-display: block; }
+    @font-face { font-family: 'KSSerif'; src: url('assets/fonts/NotoSerifSC-VF.ttf') format('truetype'); font-weight: 200 900; font-display: block; }
+    #s1root {
+      position: absolute; inset: 0; overflow: hidden;
+      background: #08100E;
+      color: #F5F2EA;
+      font-family: 'KSSans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #s1root .atmo {
+      position: absolute; inset: -120px; pointer-events: none;
+      background:
+        radial-gradient(ellipse 68% 58% at 50% 44%, rgba(36, 94, 84, .34) 0%, rgba(16, 36, 32, .16) 46%, rgba(8, 16, 14, 0) 76%),
+        radial-gradient(circle 420px at 78% 72%, rgba(201, 169, 120, .09) 0%, rgba(8, 16, 14, 0) 70%);
+      opacity: 0;
+    }
+    #s1root .grid {
+      position: absolute; inset: 0; pointer-events: none; opacity: .28;
+      background-image:
+        linear-gradient(to right, rgba(245,242,234,.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(245,242,234,.045) 1px, transparent 1px);
+      background-size: 160px 160px;
+    }
+    #s1root .mtn-far { position: absolute; left: -80px; bottom: 0; width: 2080px; height: 460px; pointer-events: none; opacity: 0; }
+    #s1root .mtn-near { position: absolute; left: -60px; bottom: -10px; width: 2040px; height: 380px; pointer-events: none; opacity: 0; }
+    #s1root .grain {
+      position: absolute; inset: 0; opacity: .055; pointer-events: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+    }
+    #s1root .frame-top, #s1root .frame-bot {
+      position: absolute; left: 96px; right: 96px; height: 1px;
+      background: linear-gradient(90deg, rgba(245,242,234,0) 0%, rgba(245,242,234,.22) 15%, rgba(245,242,234,.22) 85%, rgba(245,242,234,0) 100%);
+      transform-origin: 50% 50%;
+    }
+    #s1root .frame-top { top: 76px; }
+    #s1root .frame-bot { bottom: 76px; }
+    #s1root .meta-l, #s1root .meta-r {
+      position: absolute; top: 96px; font-size: 20px; letter-spacing: .24em;
+      color: rgba(245,242,234,.52);
+    }
+    #s1root .meta-l { left: 96px; }
+    #s1root .meta-r { right: 96px; }
+
+    #s1root .hero {
+      position: absolute; left: 120px; right: 120px; top: 378px; text-align: center;
+      font-family: 'KSSerif', serif; font-weight: 600; font-size: 98px; line-height: 1.32;
+      letter-spacing: .01em; color: #F5F2EA; opacity: 0;
+    }
+    #s1root #s1-l1 { opacity: 1; }
+    #s1root .hero em { font-style: normal; color: #E27A5F; }
+    #s1root .hero.mid { top: 344px; font-size: 76px; line-height: 1.46; }
+    #s1root .hero.lock { top: 430px; font-size: 74px; line-height: 1.44; }
+    #s1root .emblem {
+      position: absolute; left: 50%; top: 248px; width: 120px; height: 148px;
+      margin-left: -60px; opacity: 0;
+      filter: drop-shadow(0 18px 38px rgba(0,0,0,.45));
+    }
+    #s1root .emblem img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #s1root .gold-line {
+      position: absolute; left: 50%; top: 696px; width: 320px; height: 2px; margin-left: -160px;
+      background: linear-gradient(90deg, rgba(226,122,95,0) 0%, #E27A5F 50%, rgba(226,122,95,0) 100%);
+      transform-origin: 50% 50%; transform: scaleX(0);
+    }
+    #s1root .cap {
+      position: absolute; left: 0; right: 0; bottom: 96px; text-align: center;
+      font-size: 20px; letter-spacing: .34em; color: rgba(201,169,120,.65); opacity: 0;
+    }
+  </style>
+
+  <div id="s1root" data-composition-id="s1" data-width="1920" data-height="1080">
+    <div class="atmo" id="s1-atmo"></div>
+    <div class="grid"></div>
+    <svg class="mtn-far" id="s1-mf" viewBox="0 0 2080 460" preserveAspectRatio="none">
+      <path d="M0,290 Q320,120 710,210 T1460,150 T2080,195 L2080,460 L0,460 Z" fill="rgba(54,112,102,.18)"/>
+    </svg>
+    <svg class="mtn-near" id="s1-mn" viewBox="0 0 2040 380" preserveAspectRatio="none">
+      <path d="M0,260 Q460,155 960,215 T1680,180 T2040,210 L2040,380 L0,380 Z" fill="rgba(26,64,58,.32)"/>
+    </svg>
+    <div class="grain"></div>
+
+    <div class="frame-top" id="s1-ft"></div>
+    <div class="frame-bot" id="s1-fb"></div>
+    <div class="meta-l" id="s1-ml" data-layout-ignore>ZHIHU HACKATHON · S3</div>
+    <div class="meta-r" id="s1-mr" data-layout-ignore>PROLOGUE · 00</div>
+
+    <div class="hero" id="s1-l1">知乎最强的，从来不是算力。</div>
+    <div class="hero mid" id="s1-l2">是十几年里，<em>真实的人</em>写下的问题，<br>和认真回答的人。</div>
+
+    <div class="emblem" id="s1-emb"><img src="assets/pet/avatar.png" alt="刘看山"></div>
+    <div class="hero lock" id="s1-l3">让有温度的<em>刘看山</em>，走出社区，<br>成为每个人的国民级 AI 伙伴。</div>
+    <div class="gold-line" id="s1-gl"></div>
+    <div class="cap" id="s1-cap" data-layout-ignore>KNOWLEDGE · WARMTH · COMPANIONSHIP</div>
+  </div>
+
+  <script>
+    gsap.defaults({ immediateRender: false });
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo('#s1-atmo', { opacity: .65, scale: .96 }, { opacity: 1, scale: 1.04, duration: 9.6, ease: 'none' }, 0);
+    tl.fromTo('#s1-mf', { opacity: .55, x: 0 }, { opacity: 1, x: -36, duration: 9.6, ease: 'none' }, 0);
+    tl.fromTo('#s1-mn', { opacity: .55, x: 0 }, { opacity: 1, x: 28, duration: 9.6, ease: 'none' }, .1);
+
+    // Beat 1 (visible on frame 0 as a crisp thumbnail, gently settles and exits cleanly)
+    tl.fromTo('#s1-l1', { opacity: 1, y: 0, scale: 1 }, { opacity: 1, y: -4, scale: 1.01, duration: 2.8, ease: 'none' }, 0);
+    tl.to('#s1-l1', { opacity: 0, y: -24, filter: 'blur(10px)', duration: .4, ease: 'power2.in' }, 2.85);
+
+    // Beat 2
+    tl.fromTo('#s1-l2', { opacity: 0, y: 26, scale: .98, filter: 'blur(14px)' },
+      { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: .7, ease: 'power4.out' }, 3.2);
+    tl.to('#s1-l2', { opacity: 0, y: -22, filter: 'blur(10px)', duration: .4, ease: 'power2.in' }, 5.95);
+
+    // Beat 3: Liu Kanshan emerges
+    tl.fromTo('#s1-emb', { opacity: 0, y: 22, scale: .92, filter: 'blur(10px)' },
+      { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: .68, ease: 'power4.out' }, 6.3);
+    tl.fromTo('#s1-l3', { opacity: 0, y: 24, filter: 'blur(12px)' },
+      { opacity: 1, y: 0, filter: 'blur(0px)', duration: .7, ease: 'power4.out' }, 6.55);
+    tl.fromTo('#s1-gl', { scaleX: 0 }, { scaleX: 1, duration: .85, ease: 'power3.inOut' }, 7.05);
+    tl.fromTo('#s1-cap', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .5, ease: 'power2.out' }, 7.25);
+
+    // Clean exit
+    tl.to(['#s1-emb', '#s1-l3', '#s1-gl', '#s1-cap', '#s1-ml', '#s1-mr', '#s1-ft', '#s1-fb'],
+      { opacity: 0, duration: .45, ease: 'power2.in' }, 9.45);
+
+    window.__timelines["s1"] = tl;
+  </script>
+</template>
