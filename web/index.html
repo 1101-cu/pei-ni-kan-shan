@@ -254,17 +254,63 @@ textarea{resize:none;line-height:1.65}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
+.nav-list{display:flex;flex-direction:column;gap:6px}
 @media (max-width:960px){
-  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-  .rail{flex-direction:row;align-items:center;padding:10px 12px;border-right:none;border-bottom:1px solid var(--line);overflow-x:auto}
-  .brand-sub,.rail-footer,.nav-shortcut{display:none}
-  .brand{padding:0;margin-right:8px}
-  .brand img{width:34px;height:34px}
-  .brand-title{font-size:17px}
-  .nav-btn{width:auto;padding:7px 10px;white-space:nowrap}
-  .main{padding:12px}
-  .split-50,.split-38,.score-grid{grid-template-columns:1fr}
-  .page{overflow-y:auto}
+  html,body{height:auto;min-height:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
+  .app{display:flex;flex-direction:column;height:auto;min-height:100vh;overflow:visible}
+  .rail{position:sticky;top:0;z-index:60;flex-direction:column;align-items:stretch;gap:7px;padding:8px 12px 9px;border-right:none;border-bottom:1px solid var(--line);background:rgba(238,244,241,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:visible}
+  .rail-footer,.nav-shortcut{display:none}
+  .brand{padding:0;gap:8px;flex-shrink:0}
+  .brand > div{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .brand img{width:28px;height:28px}
+  .brand-title{font-size:16px;white-space:nowrap}
+  .brand-sub{display:inline;font-size:11.5px;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.82}
+  .nav-list{flex-direction:row;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:1px 0}
+  .nav-list::-webkit-scrollbar{display:none}
+  .nav-btn{width:auto;flex:0 0 auto;padding:6px 11px;font-size:13px;border-radius:99px;background:rgba(255,255,255,.72);border:1px solid rgba(215,227,223,.9);white-space:nowrap}
+  .nav-btn:hover{transform:none}
+  .nav-btn.active{background:var(--moss);color:#fff;border-color:var(--moss);box-shadow:0 2px 8px rgba(46,100,96,.22)}
+  .nav-btn.active .nav-dot{background:#fff;box-shadow:none;animation:none}
+  .main{height:auto;overflow:visible;padding:10px 12px 28px;min-width:0;width:100%}
+  .topbar{flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}
+  .topbar > div:first-child{min-width:0;flex:1 1 160px}
+  .page-title{font-size:20px}
+  .page-desc{font-size:12px;margin-top:2px;line-height:1.45}
+  .top-actions{gap:6px}
+  .top-actions .btn{padding:5px 10px;font-size:12px}
+  .workflow{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;white-space:nowrap;font-size:11.5px;margin-bottom:8px;padding-bottom:2px}
+  .workflow::-webkit-scrollbar{display:none}
+  .workflow span.step-tag{flex:0 0 auto}
+  .stage{flex:none;height:auto;min-height:calc(100vh - 160px);overflow:visible;padding:12px;border-radius:12px}
+  .page{overflow:visible;height:auto;flex:none}
+  .split-50,.split-38,.score-grid{display:flex;flex-direction:column;gap:14px;flex:none;min-height:auto}
+  .col,.card,.white-box{flex:none;min-width:0;width:100%;max-width:100%}
+  .card{padding:12px}
+  .white-box{padding:11px;overflow-x:hidden;word-break:break-word}
+  .row{min-width:0;max-width:100%;gap:7px}
+  select,.input,textarea{max-width:100%;min-width:0}
+  .metrics-strip{font-size:12px;line-height:1.55;word-break:break-word}
+  .fb-quote{display:block;max-width:100%;word-break:break-word}
+  #draftInput{min-height:165px !important;height:175px;width:100%}
+  #editSelect,#carrySelect{flex:1 1 100% !important;width:100%}
+  #editPreview{max-height:105px !important}
+  #feedbackBox,#zhihuLinks{max-height:none !important;overflow-y:visible}
+  #rtTranscript{min-height:280px !important;max-height:52vh}
+  #repoList{max-height:220px}
+  .tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab-btn{flex:0 0 auto;white-space:nowrap;padding:7px 10px;font-size:12.5px}
+  #issueListBox,#prListBox,#lineageBox{flex:none !important;max-height:175px}
+  #readmeView,#issueDetailBox,#prDetailBox,#commitBox,#diaryBox,#simSlots,#simReceipt,#liveResult,#liveReceipt{flex:none !important;overflow-y:visible}
+  .chart-row{grid-template-columns:1fr;gap:5px}
+  .chart-nums{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  #liveRoleAssigns > div{flex-direction:column;align-items:stretch !important;gap:4px !important}
+  #liveRoleAssigns select{max-width:100% !important;width:100%}
+  .pet-float{width:min(248px,calc(100vw - 24px));right:12px;bottom:12px}
+  .pet-float.frameless{width:136px}
+  .pet-img{width:96px;height:96px}
+  .modal{width:94vw;max-height:84vh}
+  .modal-body{padding:14px}
 }
 </style>
 </head>
@@ -278,11 +324,13 @@ textarea{resize:none;line-height:1.65}
         <div class="brand-sub">静听远山回响</div>
       </div>
     </div>
-    <button class="nav-btn active" data-page="0"><span class="nav-dot"></span>围读<span class="nav-shortcut">Ctrl+1</span></button>
-    <button class="nav-btn" data-page="1"><span class="nav-dot"></span>深夜圆桌<span class="nav-shortcut">Ctrl+2</span></button>
-    <button class="nav-btn" data-page="2"><span class="nav-dot"></span>Idea 开源社区<span class="nav-shortcut">Ctrl+3</span></button>
-    <button class="nav-btn" data-page="3"><span class="nav-dot"></span>桌宠与日记<span class="nav-shortcut">Ctrl+4</span></button>
-    <button class="nav-btn" data-page="4"><span class="nav-dot"></span>模型分配师<span class="nav-shortcut">Ctrl+5</span></button>
+    <nav class="nav-list">
+      <button class="nav-btn active" data-page="0"><span class="nav-dot"></span>围读<span class="nav-shortcut">Ctrl+1</span></button>
+      <button class="nav-btn" data-page="1"><span class="nav-dot"></span>深夜圆桌<span class="nav-shortcut">Ctrl+2</span></button>
+      <button class="nav-btn" data-page="2"><span class="nav-dot"></span>Idea 开源社区<span class="nav-shortcut">Ctrl+3</span></button>
+      <button class="nav-btn" data-page="3"><span class="nav-dot"></span>桌宠与日记<span class="nav-shortcut">Ctrl+4</span></button>
+      <button class="nav-btn" data-page="4"><span class="nav-dot"></span>模型分配师<span class="nav-shortcut">Ctrl+5</span></button>
+    </nav>
     <div class="rail-footer">
       <div id="connPill" class="conn-pill offline">● 本地演示模式（免 Key 即玩）</div>
       <div class="rail-badge">
@@ -856,10 +904,17 @@ const WORKFLOW_PAGE_MAP = [0, 0, 0, 1, 3, 4];
 let activePageIdx = 0;
 function syncWorkflowSteps(idx){
   const tags = document.querySelectorAll(".workflow .step-tag");
+  let activeTag = null;
   tags.forEach((t, i)=>{
     const isCur = (idx===0 && i===1) || ((idx===1||idx===2) && i===3) || (idx===3 && i===4) || (idx===4 && i===5);
     t.classList.toggle("current", isCur);
+    if(isCur) activeTag = t;
   });
+  if(window.innerWidth <= 960){
+    if(activeTag) activeTag.scrollIntoView({ inline:"center", block:"nearest", behavior:"smooth" });
+    const activeNav = document.querySelector(`.nav-btn[data-page="${idx}"]`);
+    if(activeNav) activeNav.scrollIntoView({ inline:"center", block:"nearest", behavior:"smooth" });
+  }
 }
 function openPage(idx){
   activePageIdx = idx;
@@ -870,6 +925,7 @@ function openPage(idx){
   pulseClass($("pageTitle"), "swap", 280);
   pulseClass($("pageDesc"), "swap", 280);
   syncWorkflowSteps(idx);
+  if(window.innerWidth <= 960) window.scrollTo({ top: 0, behavior: "smooth" });
   if(idx===3) renderDiary();
   if(idx===4) animateSimBars();
 }
@@ -1533,25 +1589,38 @@ $("btnPetChatSend").onclick = async ()=>{
 };
 $("petChatInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); $("btnPetChatSend").click(); } });
 
-// Draggable Pet
+// Draggable Pet (Mouse + Mobile Touch)
 (function(){
   const el = $("petFloat"), imgWrap = $("petImgWrap"), bar = $("petDragBar");
   let dragging=false, moved=false, sx=0, sy=0, bx=0, by=0;
+  function pt(e){ return e.touches && e.touches[0] ? e.touches[0] : e; }
   function down(e){
     if(e.target.tagName==="SELECT"||e.target.tagName==="BUTTON"||e.target.tagName==="INPUT") return;
-    dragging=true; moved=false; sx=e.clientX; sy=e.clientY;
+    const p = pt(e);
+    dragging=true; moved=false; sx=p.clientX; sy=p.clientY;
     const rect = el.getBoundingClientRect(); bx=rect.left; by=rect.top;
     el.style.right="auto"; el.style.bottom="auto"; el.style.left=bx+"px"; el.style.top=by+"px";
   }
-  window.addEventListener("mousemove", e=>{
+  function move(e){
     if(!dragging) return;
-    const dx=e.clientX-sx, dy=e.clientY-sy;
+    const p = pt(e);
+    const dx=p.clientX-sx, dy=p.clientY-sy;
     if(Math.abs(dx)>4||Math.abs(dy)>4) moved=true;
-    if(moved){ el.style.left=Math.max(0,Math.min(window.innerWidth-el.offsetWidth,bx+dx))+"px"; el.style.top=Math.max(0,Math.min(window.innerHeight-el.offsetHeight,by+dy))+"px"; }
-  });
-  window.addEventListener("mouseup", ()=>{ dragging=false; });
+    if(moved){
+      if(e.cancelable) e.preventDefault();
+      el.style.left=Math.max(0,Math.min(window.innerWidth-el.offsetWidth,bx+dx))+"px";
+      el.style.top=Math.max(0,Math.min(window.innerHeight-el.offsetHeight,by+dy))+"px";
+    }
+  }
+  function up(){ dragging=false; }
+  window.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", up);
+  window.addEventListener("touchmove", move, { passive: false });
+  window.addEventListener("touchend", up);
   bar.addEventListener("mousedown", down);
   imgWrap.addEventListener("mousedown", down);
+  bar.addEventListener("touchstart", down, { passive: true });
+  imgWrap.addEventListener("touchstart", down, { passive: true });
   imgWrap.addEventListener("click", (e)=>{
     if(!moved){
       setPetBubble(ROLES[state.petRole].greeting, true);
