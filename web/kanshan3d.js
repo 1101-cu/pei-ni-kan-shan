@@ -83,6 +83,19 @@
     return tex;
   }
 
+  function createGlowSpriteTexture() {
+    return makeCanvasTex(64, (ctx, s) => {
+      const c = s / 2;
+      const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+      g.addColorStop(0, "rgba(255,252,235,1)");
+      g.addColorStop(0.32, "rgba(255,232,158,0.85)");
+      g.addColorStop(0.7, "rgba(255,214,120,0.22)");
+      g.addColorStop(1, "rgba(255,214,120,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    });
+  }
+
   function createMeadowTexture() {
     return makeCanvasTex(512, (ctx, s) => {
       // Sunlit center -> richer moss edge watercolor gradient
@@ -250,28 +263,37 @@
 
     const camera = new THREE.PerspectiveCamera(33, 1.6, 0.5, 260);
 
-    // ===== Fixed God's-Eye Diorama Camera (Pulled Back, Telephoto Miniature Lens) =====
-    function applyFixedCamera() {
+    // ===== Weighted Spring God's-Eye Diorama Camera (Steady Framing + Gentle Living Parallax & Focus Zoom) =====
+    let baseCamDist = 42.5;
+    let baseCamElev = 49 * Math.PI / 180;
+    let userZoom = 1.0;          // gentle wheel zoom [0.84 .. 1.14]
+    let targetYaw = 0;           // discrete 45-deg step orbit (no dizzy dragging!)
+    let curYaw = 0;
+    let mouseParX = 0, mouseParY = 0;
+    const curCamPos = new THREE.Vector3(0, 32, 28);
+    const curLookAt = new THREE.Vector3(0, 0.25, 0.35);
+
+    function computeCameraMetrics() {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const asp = Math.max(0.38, w / Math.max(1, h));
       const isPortrait = asp < 0.78;
       const fovDeg = isPortrait ? 40 : 32;
       const halfTan = Math.tan((fovDeg * Math.PI) / 360);
-      // Frame the entire floating island + surrounding jade water + bridge + boat + all 5 landmarks!
       const halfWorldW = isPortrait ? 14.8 : 18.8;
       const halfWorldH = isPortrait ? 15.8 : 13.4;
-      const dist = Math.max(halfWorldW / (halfTan * asp), halfWorldH / halfTan);
-      const elev = (isPortrait ? 52 : 49) * Math.PI / 180;
+      baseCamDist = Math.max(halfWorldW / (halfTan * asp), halfWorldH / halfTan);
+      baseCamElev = (isPortrait ? 52 : 49) * Math.PI / 180;
       camera.fov = fovDeg;
       camera.aspect = asp;
-      camera.position.set(0, dist * Math.sin(elev), dist * Math.cos(elev) + 0.6);
-      camera.lookAt(0, 0.25, 0.35);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     }
-    applyFixedCamera();
-    window.addEventListener("resize", applyFixedCamera);
+    computeCameraMetrics();
+    curCamPos.set(0, baseCamDist * Math.sin(baseCamElev), baseCamDist * Math.cos(baseCamElev) + 0.6);
+    camera.position.copy(curCamPos);
+    camera.lookAt(curLookAt);
+    window.addEventListener("resize", computeCameraMetrics);
 
     // ===== Sculpted Sunlight & Rim Lighting =====
     const hemiLight = new THREE.HemisphereLight(0xf6fbf5, 0x325e52, 0.68);
@@ -320,9 +342,10 @@
       const r = 115;
       starPositions.push(r * Math.cos(ph) * Math.cos(th), r * Math.sin(ph) + 10, r * Math.cos(ph) * Math.sin(th));
     }
+    const glowSpriteTex = createGlowSpriteTexture();
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
-    const starMat = new THREE.PointsMaterial({ color: 0xfff3cf, size: 0.8, transparent: true, opacity: 0, fog: false });
+    const starMat = new THREE.PointsMaterial({ color: 0xfff3cf, map: glowSpriteTex, size: 1.5, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     scene.add(new THREE.Points(starGeo, starMat));
 
     // ===== Shimmering Jade Lake =====
@@ -560,6 +583,29 @@
     boat.rotation.y = -0.62;
     scene.add(boat);
 
+    // 5. Graceful Swimming Koi Fish beneath the emerald lake near lotus coves!
+    const koiList = [];
+    const koiBodyMat1 = new THREE.MeshStandardMaterial({ color: 0xe86b42, emissive: 0x5c2210, emissiveIntensity: 0.22, roughness: 0.35 });
+    const koiBodyMat2 = new THREE.MeshStandardMaterial({ color: 0xf7e7cf, emissive: 0x4a3e28, emissiveIntensity: 0.16, roughness: 0.35 });
+    [
+      { cx: 12.8, cz: 9.2, rx: 2.3, rz: 1.8, sp: 0.48, ph: 0, mat: koiBodyMat1 },
+      { cx: 12.8, cz: 9.2, rx: 1.7, rz: 2.2, sp: 0.42, ph: 3.1, mat: koiBodyMat2 },
+      { cx: -8.6, cz: 13.6, rx: 2.0, rz: 1.4, sp: 0.52, ph: 1.4, mat: koiBodyMat1 }
+    ].forEach(cfg => {
+      const kg = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), cfg.mat);
+      body.scale.set(0.55, 0.45, 1.55);
+      kg.add(body);
+      const tailFin = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 4), cfg.mat);
+      tailFin.rotation.x = Math.PI / 2;
+      tailFin.scale.set(0.45, 1, 1);
+      tailFin.position.z = -0.36;
+      kg.add(tailFin);
+      kg.position.set(cfg.cx, -0.71, cfg.cz);
+      scene.add(kg);
+      koiList.push({ g: kg, tail: tailFin, cfg });
+    });
+
     // ===== Distant Layered Song-Dynasty Mountains (千里江山叠嶂) =====
     const mtnPalette = [0x4c8582, 0x3b7172, 0x5c9690, 0x2f6064, 0x6ca49c];
     const mtnSpecs = [
@@ -678,8 +724,27 @@
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
-    const moteMat = new THREE.PointsMaterial({ color: 0xffe296, size: 0.28, transparent: true, opacity: 0.48 });
+    const moteMat = new THREE.PointsMaterial({
+      color: 0xffe69c,
+      map: glowSpriteTex,
+      size: 0.72,
+      transparent: true,
+      opacity: 0.52,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
     scene.add(new THREE.Points(moteGeo, moteMat));
+
+    // Luminous Curved Path-Guide Dots (dissolve gracefully as Liu Kanshan walks!)
+    const pathDotCount = 8;
+    const pathDots = [];
+    const pathDotGeo = new THREE.SphereGeometry(0.11, 8, 6);
+    for (let i = 0; i < pathDotCount; i++) {
+      const dm = new THREE.Mesh(pathDotGeo, new THREE.MeshBasicMaterial({ color: 0xffe49c, transparent: true, opacity: 0 }));
+      dm.position.y = 0.14;
+      scene.add(dm);
+      pathDots.push(dm);
+    }
 
     // ===== Handcrafted Architectural Landmarks (5 Distinct Miniature Gems) =====
     const clickableMeshes = [];
@@ -1209,6 +1274,7 @@
     let moveTarget = null;
     let autoOpenIdx = -1;
     let nearStationIdx = -1;
+    let hoverStationIdx = -1;
     let walkPhase = 0;
     let dustClock = 0;
     let jumpAnim = 0;
@@ -1250,7 +1316,7 @@
     });
     window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
-    // Clean click/tap picking (zero camera rotation!)
+    // Clean click/tap picking + gentle cursor parallax & landmark hover highlight (NO dizzy dragging!)
     const domEl = renderer.domElement;
     function handleTap(clientX, clientY) {
       const rect = domEl.getBoundingClientRect();
@@ -1289,6 +1355,28 @@
       if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < 10) handleTap(e.clientX, e.clientY);
       downPos = null;
     });
+    // Whisper-gentle parallax + landmark hover check on desktop mouse move
+    let hoverThrottle = 0;
+    domEl.addEventListener("mousemove", e => {
+      const rect = domEl.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      mouseParX = nx;
+      mouseParY = ny;
+      const now = performance.now();
+      if (now - hoverThrottle > 65) {
+        hoverThrottle = now;
+        pointerNdc.set(nx, -ny);
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes, false);
+        hoverStationIdx = hits.length && typeof hits[0].object.userData.stationIdx === "number" ? hits[0].object.userData.stationIdx : -1;
+      }
+    });
+    domEl.addEventListener("mouseleave", () => { mouseParX = 0; mouseParY = 0; hoverStationIdx = -1; });
+    domEl.addEventListener("wheel", e => {
+      e.preventDefault();
+      userZoom = Math.max(0.84, Math.min(1.14, userZoom + e.deltaY * 0.00035));
+    }, { passive: false });
     let tStart = null;
     domEl.addEventListener("touchstart", e => {
       if (e.changedTouches.length) tStart = { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
@@ -1355,8 +1443,11 @@
       if (inLen > 0.08) {
         moveTarget = null; autoOpenIdx = -1;
         const norm = Math.min(1, inLen);
-        vx = (inX / inLen) * norm * speed;
-        vz = (inY / inLen) * norm * speed;
+        const ix = (inX / inLen) * norm;
+        const iy = (inY / inLen) * norm;
+        const c = Math.cos(curYaw), s = Math.sin(curYaw);
+        vx = (ix * c + iy * s) * speed;
+        vz = (-ix * s + iy * c) * speed;
       } else if (moveTarget) {
         const dx = moveTarget.x - kanshan.position.x;
         const dz = moveTarget.z - kanshan.position.z;
@@ -1432,22 +1523,41 @@
         armL.rotation.z *= 0.85; armR.rotation.z *= 0.85;
       }
 
-      // 3. Station proximity highlights
+      // 3. Station proximity & hover highlights
       let closestIdx = -1, closestDist = 2.75;
       stationObjects.forEach(so => {
         const d = Math.hypot(kanshan.position.x - so.st.entryX, kanshan.position.z - so.st.entryZ);
         const active = d < 2.75;
+        const hovered = hoverStationIdx === so.st.idx;
         if (d < closestDist) { closestDist = d; closestIdx = so.st.idx; }
         const pulse = 1 + Math.sin(tSec * 3.2 + so.st.idx) * 0.06;
-        so.ringOuter.scale.setScalar(active ? pulse * 1.18 : pulse);
-        so.ringOuter.material.opacity = active ? 0.95 : 0.56;
-        so.ringFill.material.opacity = active ? 0.30 : 0.12;
-        so.aura.material.opacity = active ? (0.22 + Math.sin(tSec * 4) * 0.05) : 0.08;
-        so.lbl.classList.toggle("near", active);
+        so.ringOuter.scale.setScalar((active || hovered) ? pulse * 1.18 : pulse);
+        so.ringOuter.material.opacity = active ? 0.96 : (hovered ? 0.84 : 0.56);
+        so.ringFill.material.opacity = active ? 0.30 : (hovered ? 0.22 : 0.12);
+        so.aura.material.opacity = active ? (0.24 + Math.sin(tSec * 4) * 0.05) : (hovered ? 0.16 : 0.08);
+        so.lbl.classList.toggle("near", active || hovered);
       });
       if (closestIdx !== nearStationIdx) {
         nearStationIdx = closestIdx;
         onNearChange(nearStationIdx >= 0 ? STATIONS[nearStationIdx] : null);
+      }
+
+      // Luminous curved path-guide dots when walking to a clicked destination
+      if (moveTarget) {
+        const pdx = moveTarget.x - kanshan.position.x;
+        const pdz = moveTarget.z - kanshan.position.z;
+        const pdist = Math.hypot(pdx, pdz);
+        pathDots.forEach((dm, idx) => {
+          const frac = (idx + 1) / (pathDotCount + 1);
+          if (pdist < 0.7) { dm.material.opacity = 0; return; }
+          dm.position.x = kanshan.position.x + pdx * frac;
+          dm.position.z = kanshan.position.z + pdz * frac;
+          dm.position.y = 0.14 + Math.sin(frac * Math.PI) * 0.18 + Math.sin(tSec * 4 - idx * 0.6) * 0.04;
+          dm.material.opacity = (0.35 + Math.sin(tSec * 4.5 - idx * 0.7) * 0.25) * Math.min(1, pdist / 2.2);
+          dm.scale.setScalar(0.8 + Math.sin(frac * Math.PI) * 0.35);
+        });
+      } else {
+        pathDots.forEach(dm => { dm.material.opacity *= 0.8; });
       }
 
       if (targetRingLife > 0) {
@@ -1456,13 +1566,24 @@
         targetRing.scale.setScalar(1 + (1 - targetRingLife) * 1.0);
       }
 
-      // 4. Living Diorama Animations
+      // 4. Living Diorama Animations (trees, bamboo, clouds, boat, koi fish, astrolabe, orbs, smoke, motes)
       trees.forEach(tr => { tr.rotation.z = Math.sin(tSec * 1.1 + tr.userData.phase) * 0.022; });
       animRefs.bamboo.forEach(bm => { bm.rotation.z = Math.sin(tSec * 1.5 + bm.userData.phase) * 0.035; });
       clouds.forEach(c => { c.position.x = c.userData.baseX + Math.sin(tSec * 0.07 * c.userData.speed) * 6.5; });
       rippleRings.forEach((rr, i) => { rr.scale.setScalar(1 + ((tSec * 0.11 + i * 0.33) % 1) * 0.11); });
       boat.position.y = -0.64 + Math.sin(tSec * 1.6) * 0.04;
       boat.rotation.z = Math.sin(tSec * 1.3) * 0.03;
+      koiList.forEach(k => {
+        const a = tSec * k.cfg.sp + k.cfg.ph;
+        const kx = k.cfg.cx + Math.cos(a) * k.cfg.rx;
+        const kz = k.cfg.cz + Math.sin(a) * k.cfg.rz;
+        const tx = -Math.sin(a) * k.cfg.rx;
+        const tz = Math.cos(a) * k.cfg.rz;
+        k.g.position.x = kx;
+        k.g.position.z = kz;
+        k.g.rotation.y = Math.atan2(tx, tz);
+        k.tail.rotation.y = Math.sin(tSec * 8 + k.cfg.ph) * 0.42;
+      });
       animRefs.astrolabeRings.forEach(rg => { rg.rotation.y += dt * rg.userData.sp; rg.rotation.x += dt * rg.userData.sp * 0.35; });
       animRefs.ideaOrbs.forEach(o => { o.position.y = o.userData.baseY + Math.sin(tSec * 2.1 + o.userData.phase) * 0.17; o.rotation.y += dt * 0.9; });
       animRefs.lanterns.forEach((l, i) => { l.rotation.z = Math.sin(tSec * 1.6 + i) * 0.07; });
@@ -1490,7 +1611,35 @@
         }
       }
 
-      // Render with Fixed God's-Eye Camera!
+      // 5. Weighted Spring God's-Eye Camera (rock-steady composition + gentle 18% focus breathing & landmark zoom!)
+      curYaw += (targetYaw - curYaw) * Math.min(1, dt * 4.2);
+      const focusZoom = nearStationIdx >= 0 ? 0.90 : 1.0;
+      const effDist = baseCamDist * userZoom * focusZoom;
+      const nearSt = nearStationIdx >= 0 ? STATIONS[nearStationIdx] : null;
+      // Softly lean focus 18% toward Liu Kanshan (plus tiny touch toward nearby landmark) — NEVER dizzy!
+      const lookX = kanshan.position.x * 0.18 + (nearSt ? nearSt.x * 0.08 : 0);
+      const lookZ = 0.35 + kanshan.position.z * 0.16 + (nearSt ? nearSt.z * 0.08 : 0);
+      const breathY = Math.sin(tSec * 0.55) * 0.18;
+
+      const sinY = Math.sin(curYaw), cosY = Math.cos(curYaw);
+      const horizR = effDist * Math.cos(baseCamElev);
+      // Whisper-quiet mouse parallax (±1.05 world units on desktop)
+      const parSide = mouseParX * 1.05;
+      const parUp = -mouseParY * 0.55;
+      const wantX = lookX + sinY * horizR + cosY * parSide;
+      const wantY = effDist * Math.sin(baseCamElev) + breathY + parUp;
+      const wantZ = lookZ + cosY * horizR - sinY * parSide;
+
+      const damp = Math.min(1, dt * 2.6);
+      curCamPos.x += (wantX - curCamPos.x) * damp;
+      curCamPos.y += (wantY - curCamPos.y) * damp;
+      curCamPos.z += (wantZ - curCamPos.z) * damp;
+      curLookAt.x += (lookX - curLookAt.x) * damp;
+      curLookAt.y += (0.25 - curLookAt.y) * damp;
+      curLookAt.z += (lookZ - curLookAt.z) * damp;
+
+      camera.position.copy(curCamPos);
+      camera.lookAt(curLookAt);
       renderer.render(scene, camera);
 
       // 5. Project floating labels & speech bubble cleanly inside screen bounds
@@ -1539,11 +1688,14 @@
         if (!isPaused) return;
         isPaused = false;
         prevT = performance.now();
-        applyFixedCamera();
+        computeCameraMetrics();
         if (!rafId) rafId = requestAnimationFrame(tick);
       },
+      rotateStep(dir) {
+        targetYaw += (dir >= 0 ? 1 : -1) * (Math.PI / 4);
+      },
       say,
-      resetView() { moveTarget = { x: 0, z: 0.8 }; autoOpenIdx = -1; }
+      resetView() { targetYaw = 0; userZoom = 1.0; moveTarget = { x: 0, z: 0.8 }; autoOpenIdx = -1; }
     };
   }
 

@@ -413,6 +413,8 @@ textarea{resize:none;line-height:1.65}
       </div>
     </div>
     <div class="k3d-actions">
+      <button class="k3d-pill" id="btn3dRotL" title="左转 45° 俯瞰视角">↺</button>
+      <button class="k3d-pill" id="btn3dRotR" title="右转 45° 俯瞰视角">↻</button>
       <button class="k3d-pill" id="btn3dNight">🌙 暮夜灯火</button>
       <button class="k3d-pill primary" id="btn3dWorkbench">经典工作台</button>
     </div>
@@ -2164,6 +2166,8 @@ function initWorld3D(){
     dockEl.appendChild(b);
   });
 
+  $("btn3dRotL").onclick = () => world3dApi.rotateStep(-1);
+  $("btn3dRotR").onclick = () => world3dApi.rotateStep(1);
   $("btn3dNight").onclick = () => world3dApi.toggleNight();
   $("btn3dWorkbench").onclick = () => { hide3DWorld(); };
   $("btnBack3D").onclick = () => { show3DWorld(); };
