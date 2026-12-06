@@ -43,7 +43,8 @@ if [ ! -f "$APP_DIR/server/.env" ]; then
   echo "✅ 已创建 ${APP_DIR}/server/.env（默认端口 ${PORT_TARGET}）。"
 else
   sed -i "s/^PORT=3000/PORT=${PORT_TARGET}/" "$APP_DIR/server/.env" || true
-  echo "✅ 已保留现有 ${APP_DIR}/server/.env。"
+  grep -q "^ZHIHU_OAUTH_APP_ID=" "$APP_DIR/server/.env" || printf "\nZHIHU_OAUTH_APP_ID=\nZHIHU_OAUTH_APP_KEY=\nZHIHU_OAUTH_REDIRECT_URI=\n" >> "$APP_DIR/server/.env"
+  echo "✅ 已保留现有 ${APP_DIR}/server/.env（原有密钥完好）。"
 fi
 
 echo "=== 4. 注册并启动独立守护服务 kanshan.service ==="

@@ -43,19 +43,36 @@ function loadEnvFile(filePath) {
 loadEnvFile(path.join(__dirname, ".env"));
 loadEnvFile(path.join(ROOT_DIR, ".env"));
 
+function cleanSecret(val) {
+  const s = String(val || "").trim();
+  if (!s || /^(sk-)?your-/i.test(s)) return "";
+  return s;
+}
+
 const CFG = {
   port: Number(process.env.PORT || 3000),
   host: process.env.HOST || "0.0.0.0",
   llmBaseUrl: (process.env.LLM_BASE_URL || "https://api.deepseek.com").replace(/\/+$/, ""),
-  llmApiKey: (process.env.LLM_API_KEY || "").trim(),
+  llmApiKey: cleanSecret(process.env.LLM_API_KEY),
   llmModelFast: (process.env.LLM_MODEL_FAST || "deepseek-chat").trim(),
   llmModelReasoner: (process.env.LLM_MODEL_REASONER || "deepseek-reasoner").trim(),
   llmModelChat: (process.env.LLM_MODEL_CHAT || "deepseek-chat").trim(),
-  zhihuSecret: (process.env.ZHIHU_ACCESS_SECRET || "").trim(),
+  zhihuSecret: cleanSecret(process.env.ZHIHU_ACCESS_SECRET),
+  zhihuOAuthAppId: cleanSecret(process.env.ZHIHU_OAUTH_APP_ID),
+  zhihuOAuthAppKey: cleanSecret(process.env.ZHIHU_OAUTH_APP_KEY),
+  zhihuOAuthRedirectUri: cleanSecret(process.env.ZHIHU_OAUTH_REDIRECT_URI),
+  zhihuOAuthAuthorizeUrl: (process.env.ZHIHU_OAUTH_AUTHORIZE_URL || "https://openapi.zhihu.com/authorize").trim(),
+  zhihuOAuthTokenUrl: (process.env.ZHIHU_OAUTH_TOKEN_URL || "https://openapi.zhihu.com/access_token").trim(),
+  zhihuOAuthUserUrl: (process.env.ZHIHU_OAUTH_USER_URL || "https://openapi.zhihu.com/user").trim(),
+  zhihuUserContentsUrl: (process.env.ZHIHU_USER_CONTENTS_URL || "https://developer.zhihu.com/api/v1/user/contents").trim(),
   dailyAiLimit: Number(process.env.DAILY_AI_LIMIT || 600),
   rateLimit10m: Number(process.env.RATE_LIMIT_PER_10M || 45),
   enableZhidaModel: (process.env.ENABLE_ZHIDA_MODEL || "true").toLowerCase() !== "false"
 };
+
+function isOAuthConfigured() {
+  return !!(CFG.zhihuOAuthAppId && CFG.zhihuOAuthAppKey && CFG.zhihuOAuthRedirectUri);
+}
 
 const CRISIS_RE = /(不想活|活不下去|自杀|轻生|跳楼|割腕|吞药|结束生命|了结自己|伤害自己|真想死|我想死|想去死)/i;
 const CRISIS_REPLY =
@@ -137,7 +154,7 @@ const DEFAULT_REPOS = [
 
 // ===== Atomic JSON Persistence =====
 fs.mkdirSync(DATA_DIR, { recursive: true });
-let store = { repos: JSON.parse(JSON.stringify(DEFAULT_REPOS)), dualRooms: {}, visits: 0 };
+let store = { repos: JSON.parse(JSON.stringify(DEFAULT_REPOS)), dualRooms: {}, visits: 0, oauthLogins: 0 };
 if (fs.existsSync(STORE_PATH)) {
   try {
     const loaded = JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
@@ -148,6 +165,7 @@ if (fs.existsSync(STORE_PATH)) {
       store.dualRooms = loaded.dualRooms;
     }
     if (loaded && typeof loaded.visits === "number") store.visits = loaded.visits;
+    if (loaded && typeof loaded.oauthLogins === "number") store.oauthLogins = loaded.oauthLogins;
   } catch (err) {
     console.warn("[store] failed to read store.json, using default seed:", err.message);
   }
@@ -201,16 +219,171 @@ function readJsonBody(req, maxBytes = 256 * 1024) {
     req.on("error", reject);
   });
 }
-function sendJson(res, status, obj) {
+function sendJson(res, status, obj, extraHeaders) {
   const data = Buffer.from(JSON.stringify(obj), "utf8");
-  res.writeHead(status, {
+  const headers = Object.assign({
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
-  });
+  }, extraHeaders || {});
+  res.writeHead(status, headers);
   res.end(data);
+}
+
+// ===== Zhihu Hackathon OAuth Session Store (Server-Side Only, Never Exposed to Browser) =====
+const oauthIntents = new Map();
+const oauthSessions = new Map();
+
+function parseCookies(req) {
+  const out = {};
+  const raw = String(req.headers.cookie || "");
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    try { out[k] = decodeURIComponent(v); } catch (_) { out[k] = v; }
+  }
+  return out;
+}
+
+function isSecureReq(req) {
+  const proto = String(req.headers["x-forwarded-proto"] || "").toLowerCase().split(",")[0].trim();
+  return proto === "https" || !!(req.socket && req.socket.encrypted);
+}
+
+function makeCookie(name, val, opts = {}) {
+  const parts = [`${name}=${encodeURIComponent(val)}`, `Path=${opts.path || "/"}`];
+  if (opts.maxAge !== undefined) parts.push(`Max-Age=${Math.max(0, Math.floor(opts.maxAge))}`);
+  if (opts.httpOnly !== false) parts.push("HttpOnly");
+  parts.push(`SameSite=${opts.sameSite || "Lax"}`);
+  if (opts.secure) parts.push("Secure");
+  return parts.join("; ");
+}
+
+function getActiveSession(req) {
+  const cookies = parseCookies(req);
+  const sid = cookies.ks_sid;
+  if (!sid) return null;
+  const sess = oauthSessions.get(sid);
+  if (!sess) return null;
+  if (Date.now() >= sess.expiresAt) {
+    oauthSessions.delete(sid);
+    return null;
+  }
+  return Object.assign({ sid }, sess);
+}
+
+function parseJsonLosslessUid(rawText) {
+  // Preserve 64-bit integer uid losslessly as string before JSON.parse
+  const safe = String(rawText || "").replace(/("uid"\s*:\s*)(\d{15,})/g, '$1"$2"');
+  return JSON.parse(safe);
+}
+
+function httpsRequestForm(urlStr, headers, formObj, timeoutMs = 20000) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(urlStr);
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(formObj || {})) params.set(k, String(v));
+    const payload = Buffer.from(params.toString(), "utf8");
+    const reqHeaders = Object.assign({
+      "Accept": "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Content-Length": payload.length
+    }, headers || {});
+    const mod = u.protocol === "http:" ? http : https;
+    const req = mod.request({
+      hostname: u.hostname,
+      port: u.port || (u.protocol === "http:" ? 80 : 443),
+      path: u.pathname + u.search,
+      method: "POST",
+      headers: reqHeaders,
+      timeout: timeoutMs
+    }, res => {
+      const chunks = [];
+      res.on("data", c => chunks.push(c));
+      res.on("end", () => {
+        const txt = Buffer.concat(chunks).toString("utf8");
+        let parsed = null;
+        try { parsed = parseJsonLosslessUid(txt); } catch (_) {}
+        resolve({ status: res.statusCode, data: parsed, raw: txt });
+      });
+    });
+    req.on("timeout", () => { req.destroy(); reject(new Error("OAuth token request timeout")); });
+    req.on("error", reject);
+    req.write(payload);
+    req.end();
+  });
+}
+
+function httpsGetRaw(urlStr, headers, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(urlStr);
+    const mod = u.protocol === "http:" ? http : https;
+    const req = mod.request({
+      hostname: u.hostname,
+      port: u.port || (u.protocol === "http:" ? 80 : 443),
+      path: u.pathname + u.search,
+      method: "GET",
+      headers: Object.assign({ "Accept": "application/json" }, headers || {}),
+      timeout: timeoutMs
+    }, res => {
+      const chunks = [];
+      res.on("data", c => chunks.push(c));
+      res.on("end", () => {
+        const txt = Buffer.concat(chunks).toString("utf8");
+        let parsed = null;
+        try { parsed = parseJsonLosslessUid(txt); } catch (_) {}
+        resolve({ status: res.statusCode, data: parsed, raw: txt });
+      });
+    });
+    req.on("timeout", () => { req.destroy(); reject(new Error("Upstream GET timeout")); });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+function extractOAuthToken(resp) {
+  if (!resp || resp.status < 200 || resp.status >= 300 || !resp.data || typeof resp.data !== "object") return null;
+  const d = resp.data;
+  if (d.code !== undefined && d.code !== 20000 && d.code !== 0 && !d.access_token) return null;
+  const payload = (d.data && typeof d.data === "object" && d.data.access_token) ? d.data : d;
+  if (!payload.access_token || typeof payload.access_token !== "string") return null;
+  return {
+    accessToken: payload.access_token,
+    expiresIn: Math.max(60, Number(payload.expires_in || 3600))
+  };
+}
+
+function extractOAuthUser(resp) {
+  if (!resp || resp.status < 200 || resp.status >= 300 || !resp.data || typeof resp.data !== "object") return null;
+  const d = resp.data;
+  if (d.code !== undefined && d.code !== 20000 && d.code !== 0) return null;
+  const u = (d.data && typeof d.data === "object") ? d.data : d;
+  if (!u || typeof u !== "object") return null;
+  const uid = u.uid !== undefined && u.uid !== null ? String(u.uid) : "";
+  const hashId = String(u.hash_id || "").trim();
+  const fullname = String(u.fullname || "").trim();
+  if (!uid && !hashId && !fullname) return null;
+  return {
+    uid,
+    hashId,
+    fullname: fullname || "知乎创作者",
+    headline: String(u.headline || "").trim().slice(0, 80),
+    avatarUrl: String(u.avatar_path || u.avatar_url || "").trim(),
+    url: String(u.url || "").trim()
+  };
+}
+
+function resolveAuthorName(req, rawAuthor, fallback) {
+  const generic = new Set(["", "云端共创者", "共创者", "知乎访客", "共创队友", "我"]);
+  const cleaned = String(rawAuthor || "").trim().replace(/^@+/, "");
+  if (!generic.has(cleaned)) return ("@" + cleaned).slice(0, 24);
+  const sess = getActiveSession(req);
+  if (sess && sess.user && sess.user.fullname) return ("@" + sess.user.fullname).slice(0, 24);
+  return ("@" + (cleaned || fallback)).slice(0, 24);
 }
 
 // ===== Rate Limit & Daily AI Cap =====
@@ -487,6 +660,8 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         cloudAI: !!(CFG.llmApiKey || (CFG.zhihuSecret && CFG.enableZhidaModel)),
         zhihuApi: !!CFG.zhihuSecret,
+        oauthEnabled: isOAuthConfigured(),
+        oauthLogins: store.oauthLogins || 0,
         repos: store.repos.length,
         rooms: Object.keys(store.dualRooms).length,
         visits: store.visits || 0,
@@ -509,16 +684,201 @@ const server = http.createServer(async (req, res) => {
       } else if (hasDeepSeek) {
         models.push({ id: "cloud-chat", slot: "chat", name: "云端 " + CFG.llmModelChat + "（编辑）", modelId: CFG.llmModelChat, specialty: "通用表达" });
       }
+      const sess = getActiveSession(req);
       return sendJson(res, 200, {
         ok: true,
         cloudMode: true,
         hasCloudAI: hasDeepSeek || hasZhida,
         hasZhihuApi: !!CFG.zhihuSecret,
+        hasZhihuOAuth: isOAuthConfigured(),
+        loggedIn: !!sess,
+        user: sess ? sess.user : null,
         hasZhida,
         primaryLabel: hasDeepSeek ? CFG.llmModelChat : (hasZhida ? "知乎直答 Zhida" : "本机演示"),
         models,
         stats: { repos: store.repos.length, rooms: Object.keys(store.dualRooms).length }
       });
+    }
+
+    // ===== Zhihu Hackathon OAuth Routes (Optional Login, Never Blocks Guest Experience) =====
+    if (req.method === "GET" && p === "/api/auth/zhihu/login") {
+      if (!isOAuthConfigured()) {
+        res.writeHead(302, { Location: "/?oauth_err=not_configured" });
+        res.end();
+        return;
+      }
+      // Prune stale intents older than 10 minutes
+      const now = Date.now();
+      for (const [k, v] of oauthIntents.entries()) {
+        if (now - v.createdAt > 10 * 60 * 1000) oauthIntents.delete(k);
+      }
+      const intentId = crypto.randomBytes(18).toString("hex");
+      oauthIntents.set(intentId, { createdAt: now });
+
+      const authUrl = new URL(CFG.zhihuOAuthAuthorizeUrl);
+      authUrl.searchParams.set("redirect_uri", CFG.zhihuOAuthRedirectUri);
+      authUrl.searchParams.set("app_id", CFG.zhihuOAuthAppId);
+      authUrl.searchParams.set("response_type", "code");
+      authUrl.searchParams.set("state", intentId);
+
+      res.writeHead(302, {
+        Location: authUrl.toString(),
+        "Cache-Control": "no-store",
+        "Set-Cookie": makeCookie("ks_oauth_intent", intentId, { maxAge: 600, secure: isSecureReq(req) })
+      });
+      res.end();
+      return;
+    }
+
+    if (req.method === "GET" && p === "/api/auth/zhihu/callback") {
+      const secure = isSecureReq(req);
+      const clearIntent = makeCookie("ks_oauth_intent", "", { maxAge: 0, secure });
+      if (!isOAuthConfigured()) {
+        res.writeHead(302, { Location: "/?oauth_err=not_configured", "Set-Cookie": clearIntent });
+        res.end();
+        return;
+      }
+      const cookies = parseCookies(req);
+      const intentId = cookies.ks_oauth_intent || "";
+      const intentRec = intentId ? oauthIntents.get(intentId) : null;
+      if (intentId) oauthIntents.delete(intentId);
+
+      if (!intentRec || Date.now() - intentRec.createdAt > 10 * 60 * 1000) {
+        res.writeHead(302, { Location: "/?oauth_err=invalid_intent", "Set-Cookie": clearIntent });
+        res.end();
+        return;
+      }
+      const returnedState = (u.searchParams.get("state") || "").trim();
+      if (returnedState && returnedState !== intentId) {
+        res.writeHead(302, { Location: "/?oauth_err=state_mismatch", "Set-Cookie": clearIntent });
+        res.end();
+        return;
+      }
+
+      // Zhihu live callback uses authorization_code (also accept code as fallback)
+      const code = (u.searchParams.get("authorization_code") || u.searchParams.get("code") || "").trim();
+      if (!code) {
+        res.writeHead(302, { Location: "/?oauth_err=cancelled", "Set-Cookie": clearIntent });
+        res.end();
+        return;
+      }
+
+      try {
+        const tokenResp = await httpsRequestForm(CFG.zhihuOAuthTokenUrl, {}, {
+          app_id: CFG.zhihuOAuthAppId,
+          app_key: CFG.zhihuOAuthAppKey,
+          grant_type: "authorization_code",
+          redirect_uri: CFG.zhihuOAuthRedirectUri,
+          code
+        });
+        const tok = extractOAuthToken(tokenResp);
+        if (!tok) {
+          console.warn("[oauth] token exchange failed, status:", tokenResp.status);
+          res.writeHead(302, { Location: "/?oauth_err=token_failed", "Set-Cookie": clearIntent });
+          res.end();
+          return;
+        }
+
+        const userResp = await httpsGetRaw(CFG.zhihuOAuthUserUrl, {
+          "Authorization": "Bearer " + tok.accessToken
+        });
+        const user = extractOAuthUser(userResp);
+        if (!user) {
+          console.warn("[oauth] user profile fetch failed, status:", userResp.status);
+          res.writeHead(302, { Location: "/?oauth_err=profile_failed", "Set-Cookie": clearIntent });
+          res.end();
+          return;
+        }
+
+        const sid = crypto.randomBytes(24).toString("hex");
+        oauthSessions.set(sid, {
+          accessToken: tok.accessToken,
+          expiresAt: Date.now() + tok.expiresIn * 1000,
+          user
+        });
+        // Cap concurrent in-memory sessions cleanly
+        if (oauthSessions.size > 500) {
+          const oldest = oauthSessions.keys().next().value;
+          if (oldest) oauthSessions.delete(oldest);
+        }
+        store.oauthLogins = (store.oauthLogins || 0) + 1;
+        persistStore();
+
+        const sidCookie = makeCookie("ks_sid", sid, { maxAge: tok.expiresIn, secure });
+        res.writeHead(302, {
+          Location: "/?oauth=ok",
+          "Cache-Control": "no-store",
+          "Set-Cookie": [clearIntent, sidCookie]
+        });
+        res.end();
+        return;
+      } catch (err) {
+        console.warn("[oauth] callback error:", err.message);
+        res.writeHead(302, { Location: "/?oauth_err=upstream_error", "Set-Cookie": clearIntent });
+        res.end();
+        return;
+      }
+    }
+
+    if (req.method === "GET" && p === "/api/auth/me") {
+      const sess = getActiveSession(req);
+      return sendJson(res, 200, {
+        ok: true,
+        oauthEnabled: isOAuthConfigured(),
+        loggedIn: !!sess,
+        user: sess ? sess.user : null,
+        expiresAt: sess ? sess.expiresAt : null
+      });
+    }
+
+    if (req.method === "POST" && p === "/api/auth/logout") {
+      const cookies = parseCookies(req);
+      if (cookies.ks_sid) oauthSessions.delete(cookies.ks_sid);
+      const clearSid = makeCookie("ks_sid", "", { maxAge: 0, secure: isSecureReq(req) });
+      return sendJson(res, 200, { ok: true }, { "Set-Cookie": clearSid });
+    }
+
+    if (req.method === "GET" && p === "/api/zhihu/my-contents") {
+      const sess = getActiveSession(req);
+      if (!sess) {
+        return sendJson(res, 401, { ok: false, reauth: true, error: "请先用知乎账号登录，或授权已过期请重新登录。" });
+      }
+      if (!CFG.zhihuSecret) {
+        return sendJson(res, 503, { ok: false, error: "服务端未配置知乎开放平台 Access Secret。" });
+      }
+      const cu = new URL(CFG.zhihuUserContentsUrl);
+      cu.searchParams.set("ContentType", "all");
+      cu.searchParams.set("Limit", "10");
+      cu.searchParams.set("SortField", "ts");
+      cu.searchParams.set("SortOrder", "desc");
+
+      const r = await httpsGetRaw(cu.toString(), {
+        "Authorization": "Bearer " + CFG.zhihuSecret,
+        "X-OAuth-Token": sess.accessToken,
+        "X-Request-Timestamp": String(Math.floor(Date.now() / 1000)),
+        "Content-Type": "application/json"
+      }, 15000);
+
+      // Strictly stop & require reauth on auth failures; NEVER fall back to Access Secret owner
+      if (r.status === 401 || r.status === 403 || (r.data && r.data.Status && r.data.Status !== 0 && /auth|token|expired|unauthor/i.test(String(r.data.Message || "")))) {
+        oauthSessions.delete(sess.sid);
+        const clearSid = makeCookie("ks_sid", "", { maxAge: 0, secure: isSecureReq(req) });
+        return sendJson(res, 401, { ok: false, reauth: true, error: "知乎授权令牌已失效，请重新登录知乎账号。" }, { "Set-Cookie": clearSid });
+      }
+      if (r.status < 200 || r.status >= 300 || !r.data) {
+        return sendJson(res, 502, { ok: false, error: "拉取知乎个人创作列表失败（上游暂不可用）" });
+      }
+      const rawItems = (r.data.Data && Array.isArray(r.data.Data.Items)) ? r.data.Data.Items : [];
+      const typeMap = { answer: "回答", article: "专栏", pin: "想法", question: "提问", zvideo: "视频" };
+      const items = rawItems.slice(0, 10).map(it => ({
+        title: stripHtmlTags(it.Title || "知乎创作"),
+        type: typeMap[String(it.ContentType || "").toLowerCase()] || "创作",
+        summary: stripHtmlTags(it.Summary || "").slice(0, 260),
+        url: it.Url || "",
+        likes: Number(it.LikeCount || 0),
+        comments: Number(it.CommentCount || 0)
+      }));
+      return sendJson(res, 200, { ok: true, items });
     }
 
     // Unified Cloud AI Chat
@@ -609,7 +969,7 @@ const server = http.createServer(async (req, res) => {
       const title = String(body.title || "").trim().slice(0, 80);
       const readme = String(body.readme || "").trim().slice(0, 6000);
       if (!title || !readme) return sendJson(res, 400, { ok: false, error: "标题和创意说明不能为空" });
-      const author = ("@" + String(body.author || "云端共创者").trim().replace(/^@+/, "")).slice(0, 24);
+      const author = resolveAuthorName(req, body.author, "云端共创者");
       const forkSrc = body.forkedFromId ? store.repos.find(x => x.id === body.forkedFromId) : null;
       const repo = {
         id: "r-" + Date.now() + "-" + crypto.randomBytes(2).toString("hex"),
@@ -651,7 +1011,7 @@ const server = http.createServer(async (req, res) => {
       if (action === "commit") {
         const newReadme = String(body.readme || "").trim().slice(0, 6000);
         const msg = String(body.msg || "更新创意说明").trim().slice(0, 120);
-        const by = ("@" + String(body.by || "共创者").trim().replace(/^@+/, "")).slice(0, 24);
+        const by = resolveAuthorName(req, body.by, "共创者");
         if (newReadme) repo.readme = newReadme;
         repo.version = nextVer(repo.version);
         if (!repo.contributors.includes(by)) repo.contributors.push(by);
@@ -696,7 +1056,7 @@ const server = http.createServer(async (req, res) => {
         const title = String(body.title || "").trim().slice(0, 80);
         const ib = String(body.body || "").trim().slice(0, 1200);
         if (!title || !ib) return sendJson(res, 400, { ok: false, error: "标题与内容不能为空" });
-        const author = ("@" + String(body.author || "知乎访客").trim().replace(/^@+/, "")).slice(0, 24);
+        const author = resolveAuthorName(req, body.author, "知乎访客");
         const issue = { num: n, title, tag: String(body.tag || "可行性质疑").slice(0, 16), author, body: ib, at: nowStr(), resolved: false, replies: [] };
         repo.issues.unshift(issue);
         persistStore();
@@ -707,7 +1067,7 @@ const server = http.createServer(async (req, res) => {
         if (!issue) return sendJson(res, 404, { ok: false, error: "讨论不存在" });
         const text = String(body.body || "").trim().slice(0, 600);
         if (!text) return sendJson(res, 400, { ok: false, error: "回复不能为空" });
-        const by = ("@" + String(body.author || "知乎访客").trim().replace(/^@+/, "")).slice(0, 24);
+        const by = resolveAuthorName(req, body.author, "知乎访客");
         issue.replies.push(`${by}（${nowStr()}）：${text}`);
         persistStore();
         return sendJson(res, 200, { ok: true, repo });
@@ -724,7 +1084,7 @@ const server = http.createServer(async (req, res) => {
         const addition = String(body.addition || "").trim().slice(0, 2000);
         if (!title || !addition) return sendJson(res, 400, { ok: false, error: "提案标题与内容不能为空" });
         const n = repo.prs.length ? Math.max(...repo.prs.map(x => x.num)) + 1 : 1;
-        const author = ("@" + String(body.author || "共创队友").trim().replace(/^@+/, "")).slice(0, 24);
+        const author = resolveAuthorName(req, body.author, "共创队友");
         const pr = { num: n, title, author, summary: String(body.summary || "完善落地细节").slice(0, 140), addition, at: nowStr(), status: "待合并" };
         repo.prs.unshift(pr);
         persistStore();
@@ -929,5 +1289,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(CFG.port, CFG.host, () => {
   console.log(`[陪你看山 Cloud] Running at http://${CFG.host}:${CFG.port}`);
-  console.log(`[陪你看山 Cloud] LLM=${CFG.llmApiKey ? CFG.llmModelChat + " @ " + CFG.llmBaseUrl : "NOT SET"} | ZhihuAPI=${CFG.zhihuSecret ? "ENABLED" : "NOT SET"}`);
+  console.log(`[陪你看山 Cloud] LLM=${CFG.llmApiKey ? CFG.llmModelChat + " @ " + CFG.llmBaseUrl : "NOT SET"} | ZhihuAPI=${CFG.zhihuSecret ? "ENABLED" : "NOT SET"} | OAuth=${isOAuthConfigured() ? "ENABLED" : "OFF"}`);
 });

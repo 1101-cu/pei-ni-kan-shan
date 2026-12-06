@@ -82,6 +82,13 @@ textarea{resize:none;line-height:1.65}
 .zhihu-card-meta{font-size:11.5px;color:var(--muted);margin:2px 0 3px;display:flex;gap:8px;flex-wrap:wrap}
 .zhihu-card-snip{font-size:12px;color:var(--rail-text);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cloud-pill-tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 7px;border-radius:99px;background:#E2F2EC;color:var(--moss);font-weight:600}
+.zh-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#0066FF;margin-right:2px;vertical-align:middle}
+.zh-auth-btn{display:inline-flex;align-items:center;gap:6px;border-color:rgba(0,102,255,.28);color:#0F4FAF;background:#F3F8FF}
+.zh-auth-btn:hover{border-color:#0066FF;background:#E8F2FF}
+.zh-auth-btn.logged{border-color:rgba(46,100,96,.32);color:var(--moss);background:#EEF6F3}
+.zh-avatar{width:19px;height:19px;border-radius:50%;object-fit:cover;border:1px solid rgba(46,100,96,.25);flex-shrink:0}
+.zh-profile-card{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.zh-profile-card img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--moss)}
 /* Roundtable */
 .chat-msg{margin-bottom:12px;line-height:1.65}
 .chat-msg .who{font-weight:700;margin-right:4px}
@@ -419,6 +426,7 @@ textarea{resize:none;line-height:1.65}
       </div>
     </div>
     <div class="k3d-actions">
+      <button class="k3d-pill" id="btn3dZhihuAuth" style="display:none"><span class="zh-dot"></span>知乎登录</button>
       <button class="k3d-pill" id="btn3dRotL" title="左转 45° 俯瞰视角">↺</button>
       <button class="k3d-pill" id="btn3dRotR" title="右转 45° 俯瞰视角">↻</button>
       <button class="k3d-pill" id="btn3dNight">🌙 暮夜灯火</button>
@@ -477,6 +485,7 @@ textarea{resize:none;line-height:1.65}
       </div>
       <div class="top-actions">
         <button class="btn primary" id="btnBack3D">⛰ 3D 看山小岛</button>
+        <button class="btn zh-auth-btn" id="btnZhihuAuth" style="display:none"><span class="zh-dot"></span>知乎一键登录</button>
         <button class="btn" id="btnQuickPet">🦊 唤出悬浮桌宠</button>
         <button class="btn" id="btnConn">⚙ 连接真 AI</button>
       </div>
@@ -497,6 +506,7 @@ textarea{resize:none;line-height:1.65}
             <textarea id="draftInput" style="flex:1;min-height:150px"></textarea>
             <div class="row">
               <button class="btn primary" id="btnReview">送去围读</button>
+              <button class="btn" id="btnMyZhihuDraft" style="display:none">📥 我的知乎创作</button>
               <button class="btn" id="btnReviewSample">重置示例</button>
               <span class="muted" id="reviewStatus"></span>
             </div>
@@ -927,7 +937,8 @@ const LIVE_ROLES = [
 ];
 
 let state = {
-  cloud: { cloudMode:false, hasCloudAI:false, hasZhihuApi:false, hasZhida:false, primaryLabel:"", models:[] },
+  cloud: { cloudMode:false, hasCloudAI:false, hasZhihuApi:false, hasZhihuOAuth:false, hasZhida:false, primaryLabel:"", models:[] },
+  auth: { enabled:false, loggedIn:false, user:null },
   conn: JSON.parse(localStorage.getItem("ks_conn") || '{"baseUrl":"https://api.deepseek.com","model":"deepseek-chat","key":""}'),
   modelPool: JSON.parse(localStorage.getItem("ks_modelPool") || "null") || JSON.parse(JSON.stringify(DEFAULT_MODEL_POOL)),
   roleAssign: JSON.parse(localStorage.getItem("ks_roleAssign") || "null") || { plan:"m-flash", review:"m-reasoner", editor:"m-chat" },
@@ -1010,14 +1021,19 @@ function inferSpecialty(mid){
 }
 
 async function apiJson(url, method="GET", bodyObj){
-  const opt = { method, headers: { "Accept":"application/json" } };
+  const opt = { method, credentials: "same-origin", headers: { "Accept":"application/json" } };
   if(bodyObj !== undefined){
     opt.headers["Content-Type"] = "application/json";
     opt.body = JSON.stringify(bodyObj);
   }
   const res = await fetch(url, opt);
   const data = await res.json().catch(()=>({ ok:false, error:"HTTP "+res.status }));
-  if(!res.ok || data.ok === false) throw new Error(data.error || ("HTTP " + res.status));
+  if(!res.ok || data.ok === false){
+    const err = new Error(data.error || ("HTTP " + res.status));
+    err.status = res.status;
+    err.reauth = !!data.reauth;
+    throw err;
+  }
   return data;
 }
 
@@ -2419,18 +2435,184 @@ $("btnConn").onclick = ()=>{
   detectCloudBackend();
 })();
 
+function safeHttpUrl(u){
+  const s = String(u || "").trim();
+  return /^https?:\/\//i.test(s) ? s : "";
+}
+
+function renderZhihuAuthUI(){
+  const btn = $("btnZhihuAuth");
+  const btn3d = $("btn3dZhihuAuth");
+  const btnImport = $("btnMyZhihuDraft");
+  if(!state.auth.enabled){
+    if(btn) btn.style.display = "none";
+    if(btn3d) btn3d.style.display = "none";
+    if(btnImport) btnImport.style.display = "none";
+    return;
+  }
+  if(btn) btn.style.display = "";
+  if(btn3d) btn3d.style.display = "";
+  if(state.auth.loggedIn && state.auth.user){
+    const u = state.auth.user;
+    const shortName = (u.fullname || "知乎用户").slice(0, 8);
+    const av = safeHttpUrl(u.avatarUrl);
+    const avHtml = av ? `<img class="zh-avatar" src="${esc(av)}" alt=""/>` : `<span class="zh-dot" style="background:var(--moss)"></span>`;
+    if(btn){
+      btn.classList.add("logged");
+      btn.innerHTML = `${avHtml}<span>${esc(shortName)}</span>`;
+      btn.title = "查看已登录的知乎账号 / 退出登录";
+    }
+    if(btn3d){
+      btn3d.innerHTML = `${avHtml}<span>${esc(shortName)}</span>`;
+      btn3d.title = "查看已登录的知乎账号 / 退出登录";
+    }
+    if(btnImport) btnImport.style.display = state.cloud.hasZhihuApi ? "" : "none";
+  }else{
+    if(btn){
+      btn.classList.remove("logged");
+      btn.innerHTML = `<span class="zh-dot"></span>知乎一键登录`;
+      btn.title = "可选：使用知乎账号 OAuth 登录，署名共创并导入我的知乎创作";
+    }
+    if(btn3d){
+      btn3d.innerHTML = `<span class="zh-dot"></span>知乎登录`;
+      btn3d.title = "可选：使用知乎账号 OAuth 登录";
+    }
+    if(btnImport) btnImport.style.display = "none";
+  }
+}
+
+function openZhihuAccountModal(){
+  const u = state.auth.user;
+  if(!state.auth.loggedIn || !u){
+    location.href = "/api/auth/zhihu/login";
+    return;
+  }
+  const av = safeHttpUrl(u.avatarUrl) || IMG_AVATAR;
+  openModal("知乎已授权账号", `
+    <div class="zh-profile-card">
+      <img src="${esc(av)}" alt="头像"/>
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:700;font-size:15px;color:var(--ink)">${esc(u.fullname || "知乎用户")}</div>
+        <div class="muted" style="font-size:12.5px;margin-top:2px">${esc(u.headline || "已通过知乎黑客松 OAuth 安全授权（令牌仅驻留服务端）")}</div>
+      </div>
+    </div>
+    <div class="muted" style="font-size:12.5px;line-height:1.6">
+      · 你在「Idea 开源社区」发起创意、提交 PR 或评论时，将自动使用 <strong>@${esc(u.fullname)}</strong> 署名。<br/>
+      · 你可以一键拉取自己的知乎公开创作摘要送入「围读」由五座看山把关。<br/>
+      · 退出登录后会立即销毁服务端会话与授权凭证，不会自动重登。
+    </div>
+  `, [
+    ...(state.cloud.hasZhihuApi ? [{ text:"📥 导入我的知乎创作到围读", cls:"btn primary", onClick:()=>{ closeModal(); openMyZhihuContentsModal(); } }] : []),
+    { text:"退出知乎登录", cls:"btn", onClick: async ()=>{
+      try{ await apiJson("/api/auth/logout", "POST"); }catch(_){}
+      state.auth.loggedIn = false;
+      state.auth.user = null;
+      renderZhihuAuthUI();
+      closeModal();
+      toast("已退出知乎登录，仍可免登录继续体验全部功能");
+    }},
+    { text:"关闭", cls:"btn", onClick:closeModal }
+  ]);
+}
+
+async function openMyZhihuContentsModal(){
+  if(!state.auth.loggedIn){
+    toast("请先点击右上角「知乎一键登录」");
+    return;
+  }
+  openModal("导入我的知乎创作到围读", `<div class="muted">正在通过知乎开放平台安全拉取你的公开创作列表…</div>`, [{ text:"关闭", cls:"btn", onClick:closeModal }]);
+  try{
+    const r = await apiJson("/api/zhihu/my-contents");
+    const items = Array.isArray(r.items) ? r.items : [];
+    if(!items.length){
+      $("modalBody").innerHTML = `<div class="muted">当前知乎账号下暂无公开创作记录（回答 / 文章 / 想法），你可以直接在左侧编辑区写一段新草稿送去围读。</div>`;
+      return;
+    }
+    const listHtml = items.map((it, idx)=>`
+      <div class="zhihu-card" style="cursor:pointer" data-myidx="${idx}">
+        <div style="font-weight:700;color:var(--ink);font-size:13.5px">${esc(it.title)}</div>
+        <div class="zhihu-card-meta"><span>${esc(it.type)}</span><span>👍 ${it.likes}</span><span>💬 ${it.comments}</span></div>
+        <div class="zhihu-card-snip">${esc(it.summary || "点击载入标题与摘要进行五座山围读")}</div>
+      </div>
+    `).join("");
+    $("modalBody").innerHTML = `<div class="muted" style="margin-bottom:8px">点击任意一条，将标题与摘要载入左侧草稿区，交给五座看山围读：</div>${listHtml}`;
+    $("modalBody").querySelectorAll("[data-myidx]").forEach(el=>{
+      el.addEventListener("click", ()=>{
+        const it = items[Number(el.dataset.myidx)];
+        if(!it) return;
+        const text = it.summary ? `${it.title}\n\n${it.summary}` : it.title;
+        $("draftInput").value = text;
+        $("draftMeta").textContent = `${text.length} 字 · 已导入你的知乎${it.type}`;
+        closeModal();
+        hide3DWorld();
+        openPage(0);
+        toast("已载入你的知乎创作，点「送去围读」即可获得五座山点评！");
+      });
+    });
+  }catch(err){
+    if(err.reauth || err.status === 401){
+      state.auth.loggedIn = false;
+      state.auth.user = null;
+      renderZhihuAuthUI();
+      openModal("需要重新授权知乎账号", `<div class="muted">${esc(err.message)}</div>`, [
+        { text:"重新知乎登录", cls:"btn primary", onClick:()=>{ location.href = "/api/auth/zhihu/login"; } },
+        { text:"暂不登录", cls:"btn", onClick:closeModal }
+      ]);
+      return;
+    }
+    $("modalBody").innerHTML = `<div class="muted">拉取失败：${esc(err.message)}</div>`;
+  }
+}
+
+function handleOAuthQueryHint(){
+  const sp = new URLSearchParams(location.search);
+  const ok = sp.get("oauth");
+  const err = sp.get("oauth_err");
+  if(!ok && !err) return;
+  try{
+    sp.delete("oauth"); sp.delete("oauth_err");
+    const q = sp.toString();
+    history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash);
+  }catch(_){}
+  if(ok === "ok" && state.auth.loggedIn && state.auth.user){
+    toast(`欢迎回来，@${state.auth.user.fullname}！已连通知乎账号`);
+  }else if(err){
+    const map = {
+      cancelled: "已取消知乎授权，仍可免登录体验全部功能",
+      invalid_intent: "登录会话已超时，请重新点击知乎登录",
+      state_mismatch: "授权校验未通过，请重新发起登录",
+      token_failed: "知乎授权换取令牌失败，请稍后重试",
+      profile_failed: "未能读取知乎基础信息，请稍后重试",
+      not_configured: "云端尚未填入黑客松 OAuth 凭证"
+    };
+    toast(map[err] || "知乎登录未完成，仍可免登录畅玩");
+  }
+}
+
+["btnZhihuAuth", "btn3dZhihuAuth"].forEach(id=>{
+  const el = $(id);
+  if(el) el.addEventListener("click", ()=>{
+    if(state.auth.loggedIn) openZhihuAccountModal();
+    else location.href = "/api/auth/zhihu/login";
+  });
+});
+if($("btnMyZhihuDraft")) $("btnMyZhihuDraft").addEventListener("click", openMyZhihuContentsModal);
+
 async function detectCloudBackend(){
   if(location.protocol === "file:") return;
   try{
     const ctrl = new AbortController();
     const timer = setTimeout(()=>ctrl.abort(), 3000);
-    const res = await fetch("/api/config", { signal: ctrl.signal });
+    const res = await fetch("/api/config", { signal: ctrl.signal, credentials: "same-origin" });
     clearTimeout(timer);
     if(!res.ok) return;
     const cfg = await res.json();
     if(!cfg || !cfg.cloudMode) return;
     state.cloud = cfg;
+    state.auth = { enabled: !!cfg.hasZhihuOAuth, loggedIn: !!cfg.loggedIn, user: cfg.user || null };
     refreshConnUI();
+    renderZhihuAuthUI();
+    handleOAuthQueryHint();
 
     // Hydrate zero-config Cloud Multi-Model Pool when user hasn't set custom keys
     if(cfg.hasCloudAI && Array.isArray(cfg.models) && cfg.models.length && !hasOwnConnCreds(state.conn)){
