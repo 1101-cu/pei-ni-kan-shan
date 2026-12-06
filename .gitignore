@@ -2,6 +2,7 @@
 logs/
 scripts/
 output/
+比赛提交材料/
 Kanshan-Windows-x64.exe
 刘看山素材.zip
 比赛说明.txt
@@ -13,6 +14,8 @@ promo/assets/fonts/
 promo/assets/audio/
 
 # Local secrets & OS metadata
+server/.env
+server/data/
 *.dat
 *.env
 .env.*

@@ -76,6 +76,12 @@ textarea{resize:none;line-height:1.65}
 .fb-section{color:var(--cinnabar);font-weight:700;margin-top:10px;margin-bottom:4px}
 .zhihu-link{display:block;color:var(--moss);text-decoration:none;font-weight:600;font-size:13px;margin-bottom:2px}
 .zhihu-link:hover{color:var(--cinnabar);text-decoration:underline}
+.zhihu-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:6px;transition:border-color .16s ease}
+.zhihu-card:last-child{margin-bottom:0}
+.zhihu-card:hover{border-color:var(--moss)}
+.zhihu-card-meta{font-size:11.5px;color:var(--muted);margin:2px 0 3px;display:flex;gap:8px;flex-wrap:wrap}
+.zhihu-card-snip{font-size:12px;color:var(--rail-text);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cloud-pill-tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 7px;border-radius:99px;background:#E2F2EC;color:var(--moss);font-weight:600}
 /* Roundtable */
 .chat-msg{margin-bottom:12px;line-height:1.65}
 .chat-msg .who{font-weight:700;margin-right:4px}
@@ -529,7 +535,7 @@ textarea{resize:none;line-height:1.65}
                 <input class="input" id="zhihuQuery" style="flex:1;padding:6px 9px" placeholder="输入知乎搜索词…" />
                 <button class="btn sm" id="btnZhihuSearch">站内查找</button>
               </div>
-              <div id="zhihuLinks" style="max-height:82px;overflow-y:auto"></div>
+              <div id="zhihuLinks" style="max-height:136px;overflow-y:auto"></div>
             </div>
           </div>
         </div>
@@ -921,7 +927,8 @@ const LIVE_ROLES = [
 ];
 
 let state = {
-  conn: JSON.parse(localStorage.getItem("ks_conn") || '{"baseUrl":"https://api.deepseek.com","model":"deepseek-flash","key":""}'),
+  cloud: { cloudMode:false, hasCloudAI:false, hasZhihuApi:false, hasZhida:false, primaryLabel:"", models:[] },
+  conn: JSON.parse(localStorage.getItem("ks_conn") || '{"baseUrl":"https://api.deepseek.com","model":"deepseek-chat","key":""}'),
   modelPool: JSON.parse(localStorage.getItem("ks_modelPool") || "null") || JSON.parse(JSON.stringify(DEFAULT_MODEL_POOL)),
   roleAssign: JSON.parse(localStorage.getItem("ks_roleAssign") || "null") || { plan:"m-flash", review:"m-reasoner", editor:"m-chat" },
   repos: JSON.parse(localStorage.getItem("ks_repos") || "null") || JSON.parse(JSON.stringify(DEFAULT_REPOS)),
@@ -979,11 +986,19 @@ function saveModelPool(){
   localStorage.setItem("ks_modelPool", JSON.stringify(state.modelPool));
   localStorage.setItem("ks_roleAssign", JSON.stringify(state.roleAssign));
 }
-function hasConnCreds(c){ return !!((c && c.key && c.key.trim()) || /^http:\/\/(localhost|127\.0\.0\.1)/i.test(((c && c.baseUrl)||"").trim())); }
-function hasModel(){ return hasConnCreds(state.conn); }
+function hasOwnConnCreds(c){ return !!((c && c.key && c.key.trim()) || /^http:\/\/(localhost|127\.0\.0\.1)/i.test(((c && c.baseUrl)||"").trim())); }
+function hasConnCreds(c){
+  if(c && c.cloudSlot && state.cloud.hasCloudAI) return true;
+  if(hasOwnConnCreds(c)) return true;
+  return !!(c && c.useCloudDefault && state.cloud.hasCloudAI);
+}
+function hasModel(){ return hasOwnConnCreds(state.conn) || state.cloud.hasCloudAI; }
 function resolvePoolConn(pm){
+  if(pm && pm.cloudSlot && state.cloud.hasCloudAI){
+    return { cloudSlot: pm.cloudSlot, modelId: pm.modelId || pm.cloudSlot };
+  }
   return pm.usePrimary
-    ? { baseUrl: state.conn.baseUrl, key: state.conn.key, modelId: pm.modelId || state.conn.model }
+    ? { baseUrl: state.conn.baseUrl, key: state.conn.key, modelId: pm.modelId || state.conn.model, useCloudDefault: !hasOwnConnCreds(state.conn) }
     : { baseUrl: pm.baseUrl, key: pm.key, modelId: pm.modelId };
 }
 function inferSpecialty(mid){
@@ -994,34 +1009,62 @@ function inferSpecialty(mid){
   return "通用表达";
 }
 
+async function apiJson(url, method="GET", bodyObj){
+  const opt = { method, headers: { "Accept":"application/json" } };
+  if(bodyObj !== undefined){
+    opt.headers["Content-Type"] = "application/json";
+    opt.body = JSON.stringify(bodyObj);
+  }
+  const res = await fetch(url, opt);
+  const data = await res.json().catch(()=>({ ok:false, error:"HTTP "+res.status }));
+  if(!res.ok || data.ok === false) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
 async function callLLMEx(connCfg, system, user, maxTokens=800){
-  if(!hasConnCreds(connCfg)) throw new Error("未配置模型 Key");
-  let url = (connCfg.baseUrl||"").trim().replace(/\/+$/,"");
-  if(!/\/chat\/completions$/i.test(url)) url += "/chat/completions";
-  const headers = { "Content-Type":"application/json" };
-  if(connCfg.key && connCfg.key.trim()) headers["Authorization"] = "Bearer " + connCfg.key.trim();
-  const t0 = performance.now();
-  const res = await fetch(url, {
-    method:"POST", headers,
-    body: JSON.stringify({ model: connCfg.modelId || connCfg.model || "deepseek-flash", max_tokens: maxTokens, messages:[{role:"system",content:system},{role:"user",content:user}] })
-  });
-  if(!res.ok) throw new Error("HTTP " + res.status);
-  const data = await res.json();
-  const sec = (performance.now() - t0) / 1000;
-  const text = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || "").trim();
-  const u = data.usage || {};
-  return {
-    text,
-    model: data.model || connCfg.modelId || connCfg.model,
-    input: u.prompt_tokens || 0,
-    output: u.completion_tokens || 0,
-    total: u.total_tokens || ((u.prompt_tokens||0) + (u.completion_tokens||0)),
-    seconds: sec
-  };
+  // Prefer user's own explicit API key if provided on this config
+  if(hasOwnConnCreds(connCfg)){
+    let url = (connCfg.baseUrl||"").trim().replace(/\/+$/,"");
+    if(!/\/chat\/completions$/i.test(url)) url += "/chat/completions";
+    const headers = { "Content-Type":"application/json" };
+    if(connCfg.key && connCfg.key.trim()) headers["Authorization"] = "Bearer " + connCfg.key.trim();
+    const t0 = performance.now();
+    const res = await fetch(url, {
+      method:"POST", headers,
+      body: JSON.stringify({ model: connCfg.modelId || connCfg.model || "deepseek-chat", max_tokens: maxTokens, messages:[{role:"system",content:system},{role:"user",content:user}] })
+    });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const sec = (performance.now() - t0) / 1000;
+    const text = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || "").trim();
+    const u = data.usage || {};
+    return {
+      text,
+      model: data.model || connCfg.modelId || connCfg.model,
+      input: u.prompt_tokens || 0,
+      output: u.completion_tokens || 0,
+      total: u.total_tokens || ((u.prompt_tokens||0) + (u.completion_tokens||0)),
+      seconds: sec
+    };
+  }
+  // Cloud server proxy (zero-config real AI for judges & users!)
+  if(state.cloud.hasCloudAI){
+    const slot = (connCfg && connCfg.cloudSlot) || (connCfg && connCfg.modelId) || "chat";
+    const r = await apiJson("/api/ai/chat", "POST", { slot, system, user, maxTokens });
+    return {
+      text: r.text || "",
+      model: r.model || slot,
+      input: r.input || 0,
+      output: r.output || 0,
+      total: r.total || 0,
+      seconds: Number(r.seconds || 0.5)
+    };
+  }
+  throw new Error("未配置模型 Key");
 }
 
 async function callLLM(system, user, maxTokens=800){
-  const r = await callLLMEx({ baseUrl: state.conn.baseUrl, key: state.conn.key, modelId: state.conn.model }, system, user, maxTokens);
+  const r = await callLLMEx({ baseUrl: state.conn.baseUrl, key: state.conn.key, modelId: state.conn.model, useCloudDefault: true }, system, user, maxTokens);
   return r.text;
 }
 
@@ -1073,13 +1116,26 @@ window.addEventListener("keydown", e=>{
 });
 
 function refreshConnUI(){
-  const ok = hasModel();
-  $("connPill").textContent = ok ? ("● 模型已连接 · " + state.conn.model) : "● 本地演示模式（免 Key 即玩）";
+  const own = hasOwnConnCreds(state.conn);
+  const cloudAI = state.cloud.hasCloudAI;
+  const ok = own || cloudAI;
+  if(own){
+    $("connPill").textContent = "● 自定义模型已连接 · " + state.conn.model;
+  }else if(cloudAI){
+    $("connPill").textContent = "● 云端真 AI 已就绪" + (state.cloud.hasZhihuApi ? " · 知乎实时接口" : "");
+  }else if(state.cloud.cloudMode){
+    $("connPill").textContent = "● 云端服务已连 · 待配置 AI Key";
+  }else{
+    $("connPill").textContent = "● 本地演示模式（免 Key 即玩）";
+  }
   $("connPill").classList.toggle("offline", !ok);
 }
 
 // Modal Helper
-function openModal(title, bodyHtml, footButtons){
+let onModalCloseHook = null;
+function openModal(title, bodyHtml, footButtons, onClose){
+  if(onModalCloseHook){ try{ onModalCloseHook(); }catch(_){} onModalCloseHook = null; }
+  onModalCloseHook = onClose || null;
   $("modalTitle").textContent = title;
   $("modalBody").innerHTML = bodyHtml;
   const foot = $("modalFoot"); foot.innerHTML = "";
@@ -1091,7 +1147,10 @@ function openModal(title, bodyHtml, footButtons){
   });
   $("modalMask").classList.add("show");
 }
-function closeModal(){ $("modalMask").classList.remove("show"); }
+function closeModal(){
+  $("modalMask").classList.remove("show");
+  if(onModalCloseHook){ try{ onModalCloseHook(); }catch(_){} onModalCloseHook = null; }
+}
 $("modalClose").onclick = closeModal;
 $("modalMask").addEventListener("click", e=>{ if(e.target===$("modalMask")) closeModal(); });
 
@@ -1173,15 +1232,43 @@ function locateTextInDraft(needle){
   return true;
 }
 
-function renderZhihuLinks(q){
+function renderZhihuCards(items, q){
   const clean = (q||"").trim() || "实习 岗位匹配 面试";
   const url1 = "https://www.zhihu.com/search?type=content&q=" + encodeURIComponent(clean);
+  if(Array.isArray(items) && items.length){
+    $("zhihuFocus").innerHTML = `<span class="cloud-pill-tag">● 知乎开放平台实时召回 ${items.length} 条</span>`;
+    $("zhihuLinks").innerHTML = items.map(it=>`
+      <div class="zhihu-card">
+        <a class="zhihu-link" target="_blank" rel="noopener" href="${esc(it.url)}">${esc(it.title)} →</a>
+        <div class="zhihu-card-meta"><span>${esc(it.type||"回答")} · ${esc(it.author||"知乎用户")}</span><span>👍 ${Number(it.votes||0).toLocaleString()}</span><span>💬 ${Number(it.comments||0).toLocaleString()}</span></div>
+        ${it.snippet?`<div class="zhihu-card-snip">${esc(it.snippet)}</div>`:""}
+      </div>`).join("") + `<a class="zhihu-link" style="margin-top:4px;font-size:12px" target="_blank" rel="noopener" href="${url1}">前往知乎查看「${esc(clean.slice(0,22))}」更多讨论 →</a>`;
+    return;
+  }
+  $("zhihuFocus").textContent = "对照站内真实问答与反方观点";
   let html = `<a class="zhihu-link" target="_blank" rel="noopener" href="${url1}">🔍 在知乎搜索「${esc(clean.slice(0,26))}」实时问答 →</a><div class="muted" style="margin-bottom:6px">新标签页直达知乎站内搜索，对照真实高赞回答与反方观点。</div>`;
   if(clean.includes("实习")){
     const url2 = "https://www.zhihu.com/search?type=content&q=" + encodeURIComponent("第一份实习 大厂名气 岗位工作内容");
     html += `<a class="zhihu-link" target="_blank" rel="noopener" href="${url2}">知乎热议：第一次找实习，大厂名气和岗位内容哪个更重要？ →</a>`;
   }
   $("zhihuLinks").innerHTML = html;
+}
+async function renderZhihuLinks(q, preloadedItems){
+  if(Array.isArray(preloadedItems) && preloadedItems.length){
+    renderZhihuCards(preloadedItems, q);
+    return;
+  }
+  const clean = (q||"").trim() || "实习 岗位匹配 面试";
+  renderZhihuCards([], clean);
+  if(state.cloud.hasZhihuApi){
+    $("zhihuFocus").textContent = "正在拉取知乎站内真实问答…";
+    try{
+      const r = await apiJson("/api/zhihu/search?count=4&q=" + encodeURIComponent(clean));
+      renderZhihuCards(r.items || [], clean);
+    }catch(_){
+      renderZhihuCards([], clean);
+    }
+  }
 }
 
 $("editSelect").onchange = updateEditPreview;
@@ -1228,20 +1315,29 @@ $("btnReview").onclick = async ()=>{
     $("reviewStatus").textContent = "本机围读 · 连接 API Key 可启用 AI 围读";
     return;
   }
-  $("btnReview").disabled = true; $("reviewStatus").textContent = "AI 五座山正在围读…";
+  $("btnReview").disabled = true; $("reviewStatus").textContent = "AI 五座山正在围读并检索知乎讨论…";
   try{
-    const raw = await callLLM(
-      "你是知乎发布前围读桌（温·温柔、陈·考据、阿柚·傲娇、小满·亲历、大鹏·行动）。只输出纯JSON：{\"reviews\":[{\"name\":\"温 · 温柔\",\"quote\":\"原句\",\"comment\":\"点评\"}],\"edits\":[{\"original\":\"原句\",\"revision\":\"改写\",\"reason\":\"理由\"}],\"query\":\"知乎搜索词\",\"risk\":\"简评\",\"hook\":\"简评\",\"warmth\":\"简评\"}。",
-      draft, 1600
-    );
-    const jsonStr = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}")+1);
-    const parsed = JSON.parse(jsonStr);
-    if(!parsed.reviews || !parsed.reviews.length) throw new Error("empty");
-    renderReviewResult({
-      reviews: parsed.reviews, edits: parsed.edits||[], query: parsed.query||"",
-      risk: parsed.risk||"已评估", hook: parsed.hook||"已评估", warmth: parsed.warmth||"已评估"
-    });
-    $("reviewStatus").textContent = "AI 围读完成 · " + state.conn.model;
+    if(state.cloud.hasCloudAI && !hasOwnConnCreds(state.conn)){
+      const data = await apiJson("/api/ai/review", "POST", { draft });
+      renderReviewResult(data.result);
+      if(Array.isArray(data.zhihuItems) && data.zhihuItems.length){
+        renderZhihuCards(data.zhihuItems, data.result.query);
+      }
+      $("reviewStatus").textContent = `云端真 AI 围读完成 · ${data.model} (${Number(data.seconds||0).toFixed(1)}s)`;
+    }else{
+      const raw = await callLLM(
+        "你是知乎发布前围读桌（温·温柔、陈·考据、阿柚·傲娇、小满·亲历、大鹏·行动）。只输出纯JSON：{\"reviews\":[{\"name\":\"温 · 温柔\",\"quote\":\"原句\",\"comment\":\"点评\"}],\"edits\":[{\"original\":\"原句\",\"revision\":\"改写\",\"reason\":\"理由\"}],\"query\":\"知乎搜索词\",\"risk\":\"简评\",\"hook\":\"简评\",\"warmth\":\"简评\"}。",
+        draft, 1600
+      );
+      const jsonStr = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}")+1);
+      const parsed = JSON.parse(jsonStr);
+      if(!parsed.reviews || !parsed.reviews.length) throw new Error("empty");
+      renderReviewResult({
+        reviews: parsed.reviews, edits: parsed.edits||[], query: parsed.query||"",
+        risk: parsed.risk||"已评估", hook: parsed.hook||"已评估", warmth: parsed.warmth||"已评估"
+      });
+      $("reviewStatus").textContent = "AI 围读完成 · " + state.conn.model;
+    }
   }catch(err){
     renderReviewResult(localReview(draft));
     $("reviewStatus").textContent = "已回退本机围读（" + err.message + "）";
@@ -1326,7 +1422,128 @@ function localRtReply(role, text, turn){
 function openDualRoundtable(initialTopic){
   const role = ROLES[Number($("rtRole").value)||0];
   let topic = initialTopic || "第一份实习不太适合我";
-  let stage = 0; // 0邀约 1等同意 2开桌 3退场 4纪要
+
+  // Cloud Real Cross-Device & Real AI Dual Roundtable!
+  if(state.cloud.cloudMode){
+    let room = null;
+    let seat = "A";
+    let pollTimer = null;
+    const stopPoll = ()=>{ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } };
+    const steps = ["确认议题","等待入座","主持开场","退到幕后","纪要"];
+
+    async function pollRoom(){
+      if(!room) return;
+      try{
+        const r = await apiJson("/api/dual-rooms/" + encodeURIComponent(room.code));
+        if(r.room && r.room.messages.length !== room.messages.length || r.room.stage !== room.stage){
+          room = r.room;
+          renderCloudDual();
+        }
+      }catch(_){}
+    }
+
+    function renderCloudDual(){
+      if(!room){
+        openModal("云端双人圆桌 · 跨设备真同桌 / 真 AI 伙伴匹配",
+          `<div class="muted">支持发 6 位桌号给另一台设备/好友实时同桌对聊，也可一键匹配真 AI 知乎同伴体验「开场→主持人主动退场→纪要」。</div>
+           <label class="muted">今晚的匿名议题（双方只看到这一句）</label>
+           <input class="input" id="dualTopicIn" value="${esc(topic)}" placeholder="写下今晚卡住你的一件事…"/>
+           <div style="border-top:1px dashed var(--line);padding-top:10px;margin-top:4px">
+             <div class="muted" style="margin-bottom:4px">或者输入好友发来的 6 位桌号直接入座：</div>
+             <div class="row"><input class="input" id="dualJoinCode" style="flex:1" placeholder="例如 KS-4821"/><button class="btn" id="btnDualJoinCode">输入桌号入座</button></div>
+           </div>`,
+          [
+            {text:"✨ 立即匹配真 AI 知乎同伴开桌",cls:"btn primary",onClick:async ()=>{
+              topic = $("dualTopicIn").value.trim() || topic;
+              try{
+                const res = await apiJson("/api/dual-rooms","POST",{ topic, hostName:role.name, mode:"ai-peer" });
+                room = res.room; seat = "A"; renderCloudDual();
+              }catch(err){ toast("创建失败：" + err.message); }
+            }},
+            {text:"生成桌号邀请好友跨设备同桌",cls:"btn",onClick:async ()=>{
+              topic = $("dualTopicIn").value.trim() || topic;
+              try{
+                const res = await apiJson("/api/dual-rooms","POST",{ topic, hostName:role.name, mode:"human" });
+                room = res.room; seat = "A";
+                stopPoll(); pollTimer = setInterval(pollRoom, 2200);
+                renderCloudDual();
+              }catch(err){ toast("创建失败：" + err.message); }
+            }},
+            {text:"关闭",cls:"btn",onClick:closeModal}
+          ], stopPoll);
+        const jb = $("btnDualJoinCode");
+        if(jb){
+          jb.onclick = async ()=>{
+            const code = $("dualJoinCode").value.trim().toUpperCase();
+            if(!/^KS-\d{4}$/.test(code)){ toast("请输入形如 KS-1234 的桌号"); return; }
+            try{
+              const res = await apiJson("/api/dual-rooms/" + encodeURIComponent(code) + "/join", "POST", {});
+              room = res.room; seat = "B";
+              stopPoll(); pollTimer = setInterval(pollRoom, 2200);
+              renderCloudDual();
+              toast("已加入圆桌 " + code);
+            }catch(err){ toast(err.message); }
+          };
+        }
+        return;
+      }
+
+      const prog = steps.map((s,i)=>i===room.stage?`<strong style="color:var(--cinnabar)">【${s}】</strong>`:s).join(" → ");
+      const logHtml = room.messages.map(m=>{
+        const cls = m.kind==="safety" ? "safety" : (m.kind==="me" ? "me" : "ai");
+        return `<div class="chat-msg ${cls}" style="margin-bottom:8px"><span class="who">${esc(m.who)}：</span><span>${esc(m.text).replace(/\n/g,"<br/>")}</span></div>`;
+      }).join("");
+      const chatPart = (room.stage===2 || room.stage===3)
+        ? `<div class="row"><input class="input" id="dualInput" style="flex:1" placeholder="作为${seat==="B"?"同伴 B":"参与者 A"}说一句…（按 Enter 发送）"/><button class="btn primary sm" id="btnDualSpeak">发言</button></div>`
+        : "";
+      const btns = [];
+      if(room.stage===1){
+        btns.push({text:"复制桌号发给朋友 ("+room.code+")",cls:"btn",onClick:()=>{ navigator.clipboard && navigator.clipboard.writeText(room.code); toast("已复制桌号 " + room.code); }});
+        btns.push({text:"先匹配真 AI 知乎同伴入座",cls:"btn primary",onClick:async ()=>{
+          const res = await apiJson(`/api/dual-rooms/${room.code}/ai-join`, "POST", {});
+          room = res.room; renderCloudDual();
+        }});
+      }else if(room.stage===2 || room.stage===3){
+        if(!room.hostPresent){
+          btns.push({text:"请看山回来",cls:"btn",onClick:async ()=>{
+            const res = await apiJson(`/api/dual-rooms/${room.code}/host`, "POST", {});
+            room = res.room; renderCloudDual();
+          }});
+        }
+        btns.push({text:"结束并生成 AI 纪要",cls:"btn primary",onClick:async ()=>{
+          const res = await apiJson(`/api/dual-rooms/${room.code}/close`, "POST", {});
+          room = res.room; stopPoll(); renderCloudDual();
+        }});
+      }else if(room.stage===4){
+        btns.push({text:"交给桌宠跟进",cls:"btn primary",onClick:()=>{ setTask(room.summary || ("围绕「"+room.topic+"」完成一个小动作")); closeModal(); openPage(3); toast("已将圆桌下一步交给桌宠"); }});
+      }
+      btns.push({text:"关闭",cls:"btn",onClick:closeModal});
+      openModal(`云端双人圆桌 · ${room.code}（${room.mode==="ai-peer"?"真 AI 同伴":"跨设备真人桌"}）`,
+        `<div class="row" style="justify-content:space-between;font-size:12.5px;color:var(--moss)"><span>${prog}</span><span class="cloud-pill-tag">桌号 ${esc(room.code)} · ${esc(room.participants.join(" + "))}</span></div>
+         <div class="white-box" id="dualLogBox" style="height:240px;background:var(--surface)">${logHtml}</div>
+         ${chatPart}`, btns, stopPoll);
+      const lb = $("dualLogBox"); if(lb) lb.scrollTop = lb.scrollHeight;
+      const speakBtn = $("btnDualSpeak");
+      const inp = $("dualInput");
+      if(speakBtn && inp){
+        const send = async ()=>{
+          const v = inp.value.trim(); if(!v) return;
+          speakBtn.disabled = true; inp.disabled = true;
+          try{
+            const res = await apiJson(`/api/dual-rooms/${room.code}/message`, "POST", { text:v, seat });
+            room = res.room; renderCloudDual();
+          }catch(err){ toast("发送失败：" + err.message); speakBtn.disabled = false; inp.disabled = false; }
+        };
+        speakBtn.onclick = send;
+        inp.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); send(); } });
+        inp.focus();
+      }
+    }
+    renderCloudDual();
+    return;
+  }
+
+  let stage = 0; // Offline fallback demo
   let log = [`${role.name}：我找到一位也在聊这个话题的知乎朋友。只分享下面这一句匿名议题，你愿意邀请对方坐一会儿吗？\n公开议题：「${topic}」`];
   const steps = ["确认议题","双方同意","主持开场","退到幕后","纪要"];
   let followUp = "下次面试前，先写下三个想确认的日常任务。";
@@ -1480,12 +1697,28 @@ document.querySelectorAll("#ideaTabs .tab-btn").forEach(b=>b.onclick=()=>{
 $("ideaSearch").oninput = ()=>renderRepoList(state.selectedRepoId);
 $("ideaFilter").onchange = ()=>renderRepoList(state.selectedRepoId);
 
-$("btnStar").onclick = ()=>{
+function syncRepoFromCloud(updatedRepo){
+  if(!updatedRepo) return;
+  const idx = state.repos.findIndex(x=>x.id===updatedRepo.id);
+  if(idx >= 0){
+    const prevStar = !!state.repos[idx].starred;
+    const prevOwned = !!state.repos[idx].owned;
+    state.repos[idx] = Object.assign({}, updatedRepo, { starred: prevStar, owned: prevOwned });
+  }else{
+    state.repos.unshift(updatedRepo);
+  }
+  saveRepos();
+}
+$("btnStar").onclick = async ()=>{
   const r = getRepo(state.selectedRepoId); if(!r) return;
-  r.starred = !r.starred; r.stars += r.starred ? 1 : -1;
+  const delta = r.starred ? -1 : 1;
+  r.starred = !r.starred; r.stars = Math.max(0, r.stars + delta);
   saveRepos(); renderRepoList(r.id);
   pulseClass($("btnStar"), "star-pop", 440);
   if(r.starred) spawnSparkAt($("btnStar"), "+1 ★", "var(--cinnabar)");
+  if(state.cloud.cloudMode){
+    try{ const res = await apiJson(`/api/repos/${encodeURIComponent(r.id)}/star`, "POST", { delta }); syncRepoFromCloud(res.repo); renderRepoList(r.id); }catch(_){}
+  }
   toast(r.starred?"已 Star 支持这个创意":"已取消 Star");
 };
 $("btnCheckZhihu").onclick = ()=>{
@@ -1515,13 +1748,25 @@ function openRepoForm(forkSrc, preTitle, preReadme){
      <div style="flex:1"><label class="muted">开源协议</label><select id="fLicense" style="width:100%"><option>CC-BY 署名开源（自由复用）</option><option>MIT 开放共创协议</option><option>CC0 公共领域开放</option><option>GPL 同等开源共享</option></select></div></div>
      <label class="muted">标签（空格分隔）</label><input class="input" id="fTags" value="${esc(isFork?(forkSrc.tags||[]).join(" "):"生活效率 社区共创")}"/>
      <label class="muted">创意说明 README</label><textarea id="fReadme" style="height:170px">${esc(isFork?forkSrc.readme:(preReadme||"## 问题与痛点\n\n\n## 核心创意\n\n\n## 最小验证步骤\n"))}</textarea>`,
-    [{text:isFork?"确认 Fork 派生":"发布到创意广场",cls:"btn primary",onClick:()=>{
+    [{text:isFork?"确认 Fork 派生":"发布到创意广场",cls:"btn primary",onClick:async ()=>{
       const title=$("fTitle").value.trim(), readme=$("fReadme").value.trim();
       if(!title||!readme){ toast("请填写标题和创意说明"); return; }
       const author = ($("fAuthor").value.trim()||"@我").replace(/^@?/,"@");
+      const tags = $("fTags").value.trim().split(/\s+/).filter(Boolean);
+      const license = $("fLicense").value;
+      if(state.cloud.cloudMode){
+        try{
+          const res = await apiJson("/api/repos", "POST", { title, author, tags, license, readme, forkedFromId: isFork ? forkSrc.id : "" });
+          const repo = Object.assign({}, res.repo, { starred:true, owned:true });
+          state.repos.unshift(repo); saveRepos(); closeModal();
+          $("ideaSearch").value=""; $("ideaFilter").value="all";
+          renderRepoList(repo.id); toast(isFork?"云端 Fork 派生成功，已记录血缘署名":"新创意已发布到云端广场");
+          return;
+        }catch(err){ toast("云端发布回退本地：" + err.message); }
+      }
       const repo = {
-        id:"u-"+Date.now(), title, author, tags:$("fTags").value.trim().split(/\s+/).filter(Boolean),
-        license:$("fLicense").value, version:"v1.0", stars:1, starred:true, owned:true,
+        id:"u-"+Date.now(), title, author, tags,
+        license, version:"v1.0", stars:1, starred:true, owned:true,
         forkedFromId:isFork?forkSrc.id:"", forkedFromLabel:isFork?(forkSrc.author+" / "+forkSrc.title):"",
         readme, contributors:isFork?[forkSrc.author+"（原作者）",author]:[author],
         commits:[{v:"v1.0",by:author,msg:isFork?("从「"+forkSrc.title+"」Fork 派生"):"初始化开源创意仓库",at:nowStr()}],
@@ -1534,12 +1779,28 @@ function openRepoForm(forkSrc, preTitle, preReadme){
 }
 $("btnNewRepo").onclick = ()=>openRepoForm(null);
 $("btnFork").onclick = ()=>{ const r=getRepo(state.selectedRepoId); if(r) openRepoForm(r); };
-$("btnIdeaZhihu").onclick = ()=>{
-  openModal("从知乎热议问题一键导入为开源创意",
-    ZHIHU_HOT_IDEAS.map((t,i)=>`<div class="score-card-item" data-hi="${i}"><div class="w">知乎高关注痛点</div><div class="t">${esc(t.q)}</div><div class="d">建议创意仓库：${esc(t.title)}</div></div>`).join(""),
+$("btnIdeaZhihu").onclick = async ()=>{
+  let hotList = ZHIHU_HOT_IDEAS;
+  let isLiveHot = false;
+  if(state.cloud.hasZhihuApi){
+    toast("正在获取知乎实时热榜…");
+    try{
+      const res = await apiJson("/api/zhihu/hot");
+      if(Array.isArray(res.items) && res.items.length){
+        isLiveHot = true;
+        hotList = res.items.map(it=>({
+          q: it.q,
+          title: "共创解法：" + it.q.replace(/[？?！!]+$/,"").slice(0,22),
+          readme: `## 问题与痛点（来自知乎实时热榜）\n原问题：${it.q}\n${it.summary ? ("\n热榜摘要：" + it.summary) : ""}\n${it.url ? ("\n知乎原讨论：" + it.url) : ""}\n\n## 核心创意\n围绕这一热点痛点，设计一个开放共享的小工具或社区玩法。\n\n## 最小验证步骤\n先在知乎对应热榜问题下邀请 5 位答主或读者参与 10 分钟试跑。`
+        }));
+      }
+    }catch(_){}
+  }
+  openModal(isLiveHot ? "从知乎实时热榜一键导入为开源创意（开放平台直连）" : "从知乎热议问题一键导入为开源创意",
+    hotList.map((t,i)=>`<div class="score-card-item" data-hi="${i}"><div class="w">${isLiveHot?"🔥 知乎实时热榜":"知乎高关注痛点"}</div><div class="t">${esc(t.q)}</div><div class="d">建议创意仓库：${esc(t.title)}</div></div>`).join(""),
     [{text:"取消",cls:"btn",onClick:closeModal}]);
   document.querySelectorAll("[data-hi]").forEach(el=>el.onclick=()=>{
-    const t = ZHIHU_HOT_IDEAS[Number(el.dataset.hi)]; closeModal();
+    const t = hotList[Number(el.dataset.hi)]; closeModal();
     openRepoForm(null, t.title, t.readme);
   });
 };
@@ -1549,11 +1810,18 @@ $("btnCommitEdit").onclick = ()=>{
   openModal(`编辑创意并提交新版本（${r.version} → ${nextVer(r.version)}）`,
     `<label class="muted">本次修改说明（Commit Message）</label><input class="input" id="cMsg" value="完善创意细节与验证方案"/>
      <label class="muted">创意正文 README</label><textarea id="cBody" style="height:210px">${esc(r.readme)}</textarea>`,
-    [{text:"提交版本 (Commit)",cls:"btn primary",onClick:()=>{
-      r.readme = $("cBody").value.trim()||r.readme;
-      r.version = nextVer(r.version);
+    [{text:"提交版本 (Commit)",cls:"btn primary",onClick:async ()=>{
+      const readme = $("cBody").value.trim()||r.readme;
+      const msg = $("cMsg").value.trim()||"更新 README";
+      if(state.cloud.cloudMode){
+        try{
+          const res = await apiJson(`/api/repos/${encodeURIComponent(r.id)}/commit`, "POST", { readme, msg, by:"@我" });
+          syncRepoFromCloud(res.repo); closeModal(); renderRepoList(r.id); toast("已云端提交 "+res.repo.version); return;
+        }catch(_){}
+      }
+      r.readme = readme; r.version = nextVer(r.version);
       if(!r.contributors.includes("@我")) r.contributors.push("@我");
-      r.commits.unshift({v:r.version,by:"@我",msg:$("cMsg").value.trim()||"更新 README",at:nowStr()});
+      r.commits.unshift({v:r.version,by:"@我",msg,at:nowStr()});
       saveRepos(); closeModal(); renderRepoList(r.id); toast("已提交 "+r.version);
     }},{text:"取消",cls:"btn",onClick:closeModal}]);
 };
@@ -1564,10 +1832,17 @@ $("btnNewIssue").onclick = ()=>{
     `<input class="input" id="iTitle" placeholder="用一句话提出你的问题或质疑"/>
      <select id="iTag"><option>可行性质疑</option><option>场景补充</option><option>商业与落地</option><option>寻找队友</option></select>
      <textarea id="iBody" style="height:130px" placeholder="写下具体论据、担忧或补充场景…"></textarea>`,
-    [{text:"发布讨论",cls:"btn primary",onClick:()=>{
+    [{text:"发布讨论",cls:"btn primary",onClick:async ()=>{
       const t=$("iTitle").value.trim(), b=$("iBody").value.trim(); if(!t||!b){ toast("请填写标题与内容"); return; }
+      const tag = $("iTag").value;
+      if(state.cloud.cloudMode){
+        try{
+          const res = await apiJson(`/api/repos/${encodeURIComponent(r.id)}/issues`, "POST", { title:t, tag, body:b, author:"@我" });
+          syncRepoFromCloud(res.repo); state.selectedIssueNum = res.issue.num; closeModal(); renderRepoList(r.id); toast("讨论已同步云端"); return;
+        }catch(_){}
+      }
       const n = r.issues.length ? Math.max(...r.issues.map(x=>x.num))+1 : 1;
-      r.issues.unshift({num:n,title:t,tag:$("iTag").value,author:"@我",body:b,at:nowStr(),resolved:false,replies:[]});
+      r.issues.unshift({num:n,title:t,tag,author:"@我",body:b,at:nowStr(),resolved:false,replies:[]});
       state.selectedIssueNum = n; saveRepos(); closeModal(); renderRepoList(r.id); toast("讨论已发布");
     }},{text:"取消",cls:"btn",onClick:closeModal}]);
 };
@@ -1575,19 +1850,40 @@ $("btnReplyIssue").onclick = ()=>{
   const r=getRepo(state.selectedRepoId); if(!r) return;
   const i=r.issues.find(x=>x.num===state.selectedIssueNum); if(!i) return;
   openModal("回复讨论 #"+i.num, `<textarea id="rBody" style="height:110px" placeholder="写下你的回复…"></textarea>`,
-    [{text:"发送回复",cls:"btn primary",onClick:()=>{
+    [{text:"发送回复",cls:"btn primary",onClick:async ()=>{
       const v=$("rBody").value.trim(); if(!v) return;
+      if(state.cloud.cloudMode){
+        try{
+          const res = await apiJson(`/api/repos/${encodeURIComponent(r.id)}/issues/${i.num}/reply`, "POST", { body:v, author:"@我" });
+          syncRepoFromCloud(res.repo); closeModal(); renderRepoDetail(); toast("回复已保存"); return;
+        }catch(_){}
+      }
       i.replies.push(`@我（${nowStr()}）：${v}`); saveRepos(); closeModal(); renderRepoDetail();
     }},{text:"取消",cls:"btn",onClick:closeModal}]);
 };
-$("btnResolveIssue").onclick = ()=>{
+$("btnResolveIssue").onclick = async ()=>{
   const r=getRepo(state.selectedRepoId); if(!r) return;
   const i=r.issues.find(x=>x.num===state.selectedIssueNum); if(!i) return;
+  if(state.cloud.cloudMode){
+    try{ const res = await apiJson(`/api/repos/${encodeURIComponent(r.id)}/issues/${i.num}/resolve`, "POST", {}); syncRepoFromCloud(res.repo); renderRepoList(r.id); return; }catch(_){}
+  }
   i.resolved = !i.resolved; saveRepos(); renderRepoList(r.id);
 };
-$("btnKanshanIssue").onclick = ()=>{
+$("btnKanshanIssue").onclick = async ()=>{
   const r=getRepo(state.selectedRepoId); if(!r) return;
   const role = ROLES[(++state.issueCursor)%ROLES.length];
+  if(state.cloud.cloudMode){
+    $("btnKanshanIssue").disabled = true;
+    toast(`${role.name}·${role.job} 正在通读创意并准备挑刺…`);
+    try{
+      const res = await apiJson(`/api/repos/${encodeURIComponent(r.id)}/issues`, "POST", { aiCritique:true, roleName:role.name, roleJob:role.job, rolePersona:role.persona });
+      syncRepoFromCloud(res.repo); state.selectedIssueNum = res.issue.num; renderRepoList(r.id);
+      document.querySelector('#ideaTabs [data-tab="issues"]').click();
+      toast(`${role.name}·${role.job} (真AI) 已提交精准挑刺 Issue`);
+      return;
+    }catch(_){}
+    finally{ $("btnKanshanIssue").disabled = false; }
+  }
   const n = r.issues.length ? Math.max(...r.issues.map(x=>x.num))+1 : 1;
   const presets = {
     "陈":["冷启动首批供给从哪来？","可行性质疑","行。方向清晰，但第一批 100 位真实使用者的具体渠道没写实，没有冷启动供给这套机制怎么转起来？"],
@@ -1609,16 +1905,35 @@ $("btnNewPr").onclick = ()=>{
      <input class="input" id="pAuthor" value="@共创队友"/>
      <input class="input" id="pSum" placeholder="改动动机（一句话）"/>
      <textarea id="pAdd" style="height:120px" placeholder="希望合入主创意 README 的具体内容…"></textarea>`,
-    [{text:"提交 PR",cls:"btn primary",onClick:()=>{
+    [{text:"提交 PR",cls:"btn primary",onClick:async ()=>{
       const t=$("pTitle").value.trim(), a=$("pAdd").value.trim(); if(!t||!a){ toast("请填写提案标题与建议内容"); return; }
+      const author = ($("pAuthor").value.trim()||"@我").replace(/^@?/,"@");
+      const summary = $("pSum").value.trim()||"完善落地细节";
+      if(state.cloud.cloudMode){
+        try{
+          const res = await apiJson(`/api/repos/${encodeURIComponent(r.id)}/prs`, "POST", { title:t, author, summary, addition:a });
+          syncRepoFromCloud(res.repo); state.selectedPrNum = res.pr.num; closeModal(); renderRepoList(r.id); toast("共创提案已提交云端"); return;
+        }catch(_){}
+      }
       const n = r.prs.length ? Math.max(...r.prs.map(x=>x.num))+1 : 1;
-      r.prs.unshift({num:n,title:t,author:($("pAuthor").value.trim()||"@我").replace(/^@?/,"@"),summary:$("pSum").value.trim()||"完善落地细节",addition:a,at:nowStr(),status:"待合并"});
+      r.prs.unshift({num:n,title:t,author,summary,addition:a,at:nowStr(),status:"待合并"});
       state.selectedPrNum = n; saveRepos(); closeModal(); renderRepoList(r.id); toast("共创提案已提交");
     }},{text:"取消",cls:"btn",onClick:closeModal}]);
 };
-$("btnMergePr").onclick = ()=>{
+$("btnMergePr").onclick = async ()=>{
   const r=getRepo(state.selectedRepoId); if(!r) return;
   const p=r.prs.find(x=>x.num===state.selectedPrNum); if(!p||p.status!=="待合并") return;
+  if(state.cloud.cloudMode){
+    try{
+      const res = await apiJson(`/api/repos/${encodeURIComponent(r.id)}/prs/${p.num}/merge`, "POST", {});
+      syncRepoFromCloud(res.repo); renderRepoList(r.id);
+      document.querySelector('#ideaTabs [data-tab="readme"]').click();
+      pulseClass($("readmeView"), "merge-glow", 1050);
+      spawnSparkAt($("repoTitle"), "✓ " + res.repo.version, "var(--moss)");
+      toast(`已云端合并 PR #${p.num}！升级至 ${res.repo.version}`);
+      return;
+    }catch(_){}
+  }
   p.status = "已合并";
   r.version = nextVer(r.version);
   r.readme += `\n\n## 共创补充：${p.title}（来自 ${p.author} · PR #${p.num}）\n${p.addition}`;
@@ -1630,9 +1945,12 @@ $("btnMergePr").onclick = ()=>{
   spawnSparkAt($("repoTitle"), "✓ " + r.version, "var(--moss)");
   toast(`已合并 PR #${p.num}！升级至 ${r.version} 并记入共创者名单`);
 };
-$("btnClosePr").onclick = ()=>{
+$("btnClosePr").onclick = async ()=>{
   const r=getRepo(state.selectedRepoId); if(!r) return;
   const p=r.prs.find(x=>x.num===state.selectedPrNum); if(!p) return;
+  if(state.cloud.cloudMode){
+    try{ const res = await apiJson(`/api/repos/${encodeURIComponent(r.id)}/prs/${p.num}/close`, "POST", {}); syncRepoFromCloud(res.repo); renderRepoList(r.id); return; }catch(_){}
+  }
   p.status = "已关闭"; saveRepos(); renderRepoList(r.id);
 };
 
@@ -1860,7 +2178,7 @@ function renderLivePool(){
     state.modelPool.forEach(pm=>{
       const o = document.createElement("option");
       o.value = pm.id;
-      const src = pm.usePrimary ? "主连接" : (()=>{ try{ return new URL(pm.baseUrl).host; }catch(_){ return "自定义"; } })();
+      const src = pm.cloudSlot ? "云端免Key" : (pm.usePrimary ? "主连接" : (()=>{ try{ return new URL(pm.baseUrl).host; }catch(_){ return "自定义"; } })());
       o.textContent = `${pm.name} [${pm.specialty}] · ${src}`;
       if(pm.id === cur.id) o.selected = true;
       sel.appendChild(o);
@@ -2098,7 +2416,57 @@ $("btnConn").onclick = ()=>{
   renderLivePool();
   refreshConnUI();
   syncWorkflowSteps(0);
+  detectCloudBackend();
 })();
+
+async function detectCloudBackend(){
+  if(location.protocol === "file:") return;
+  try{
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), 3000);
+    const res = await fetch("/api/config", { signal: ctrl.signal });
+    clearTimeout(timer);
+    if(!res.ok) return;
+    const cfg = await res.json();
+    if(!cfg || !cfg.cloudMode) return;
+    state.cloud = cfg;
+    refreshConnUI();
+
+    // Hydrate zero-config Cloud Multi-Model Pool when user hasn't set custom keys
+    if(cfg.hasCloudAI && Array.isArray(cfg.models) && cfg.models.length && !hasOwnConnCreds(state.conn)){
+      const cloudPool = cfg.models.map(m=>({
+        id: m.id, name: m.name, modelId: m.modelId, specialty: m.specialty,
+        cloudSlot: m.slot, usePrimary: false, baseUrl: "cloud://server", key: ""
+      }));
+      state.modelPool = cloudPool;
+      state.roleAssign = {
+        plan: cloudPool[0].id,
+        review: (cloudPool[1] || cloudPool[0]).id,
+        editor: (cloudPool[2] || cloudPool[0]).id
+      };
+      renderLivePool();
+      if($("liveStatus")){
+        $("liveStatus").textContent = "已直连阿里云端多模型协作池（免填 Key 直接运行真实多模型接力，也可添加自定义接口混搭）。";
+      }
+    }
+
+    // Hydrate shared persistent Idea Open-Source repos from cloud server
+    try{
+      const rData = await apiJson("/api/repos");
+      if(Array.isArray(rData.repos) && rData.repos.length){
+        const starSet = new Set(state.repos.filter(x=>x.starred).map(x=>x.id));
+        const ownSet = new Set(state.repos.filter(x=>x.owned).map(x=>x.id));
+        state.repos = rData.repos.map(x=>Object.assign({}, x, { starred: starSet.has(x.id), owned: ownSet.has(x.id) }));
+        renderRepoList(state.selectedRepoId);
+      }
+    }catch(_){}
+
+    // Pre-fetch real Zhihu Q&A cards for the opening sample draft!
+    if(cfg.hasZhihuApi){
+      renderZhihuLinks($("zhihuQuery").value || "实习 岗位匹配 公司名气 面试");
+    }
+  }catch(_){}
+}
 
 // ===================== 3D MOUNTAIN SANCTUARY GLUE =====================
 let world3dApi = null;
