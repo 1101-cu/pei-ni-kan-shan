@@ -594,7 +594,7 @@ textarea{resize:none;line-height:1.65}
               <select id="rtRole"></select>
               <button class="btn sm" id="btnRtReset">换一桌</button>
               <button class="btn sm" id="btnRtCopy">复制纪要</button>
-              <button class="btn sm primary" id="btnDualTable">🌙 开启双人圆桌（含主持人退场）</button>
+              <button class="btn sm primary" id="btnDualTable">🌙 随机匹配陌生人（双人圆桌）</button>
             </div>
           </div>
           <div class="muted" id="rtSubtitle">角色卡红线已注入：温柔山不敷衍夸奖、考据山对事不对人、逻辑傲娇拆漏洞必给改法。</div>
@@ -967,7 +967,7 @@ const SIM_SCENARIOS = [
 
 const PAGE_META = [
   ["围读","1 分析草稿 · 2 选一句 · 3 应用改写 · 4 查知乎参考"],
-  ["深夜圆桌","五座山角色卡对话与双人圆桌（匿名议题、双方同意开桌、主持人退场）。"],
+  ["深夜圆桌","五座山 1v1 倾诉，或一键随机匹配此刻同样想找人聊天的匿名陌生人（聊开后主持人主动退场）。"],
   ["Idea 开源社区","像 GitHub 一样开源创意：发布仓库、Fork 派生、知乎式 Issue 讨论与 PR 共创合并，打破创意垄断。"],
   ["桌宠与日记","可拖拽透明刘看山桌宠、5 角色自由切换、隐私最小化开关与本机日记。"],
   ["模型分配师","多岗位模型协同分配：可视化对比 Token 与耗时节省，支持在线多阶段交付。"]
@@ -1592,88 +1592,113 @@ function localRtReply(role, text, turn){
 
 function openDualRoundtable(initialTopic){
   const role = ROLES[Number($("rtRole").value)||0];
-  let topic = initialTopic || "第一份实习不太适合我";
+  let topic = initialTopic || "今晚有点睡不着，想找人随便聊聊";
 
-  // Cloud Real Cross-Device & Real AI Dual Roundtable!
+  // Cloud Real Stranger Random Matchmaking & Real AI Dual Roundtable!
   if(state.cloud.cloudMode){
     let room = null;
     let seat = "A";
     let pollTimer = null;
-    const stopPoll = ()=>{ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } };
-    const steps = ["确认议题","等待入座","主持开场","退到幕后","纪要"];
+    let clientId = "";
+    try{
+      clientId = sessionStorage.getItem("ks_dual_cid") || "";
+      if(!clientId){
+        clientId = "stranger-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
+        sessionStorage.setItem("ks_dual_cid", clientId);
+      }
+    }catch(_){ clientId = "stranger-" + Math.random().toString(36).slice(2,10); }
+
+    const stopPoll = ()=>{
+      if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+      if(room && room.stage === 1 && !room.cancelled){
+        const cancelCode = room.code;
+        room.cancelled = true;
+        apiJson(`/api/dual-rooms/${encodeURIComponent(cancelCode)}/cancel`, "POST", {}).catch(()=>{});
+      }
+    };
+    const steps = ["写下议题","随机匹配中","主持破冰","退到幕后","纪要"];
 
     async function pollRoom(){
       if(!room) return;
       try{
         const r = await apiJson("/api/dual-rooms/" + encodeURIComponent(room.code));
-        if(r.room && r.room.messages.length !== room.messages.length || r.room.stage !== room.stage){
+        if(r.room && (r.room.messages.length !== room.messages.length || r.room.stage !== room.stage)){
+          const wasWaiting = room.stage === 1;
           room = r.room;
+          if(wasWaiting && room.stage === 2){
+            toast("✨ 已随机匹配到一位此刻同样想找人聊天的匿名陌生人！");
+          }
           renderCloudDual();
         }
       }catch(_){}
     }
 
+    function renderDualBubble(m){
+      const isSelf = (m.seat && m.seat === seat) || (!m.seat && m.kind === "me" && seat === "A");
+      const cls = m.kind==="safety" ? "safety" : (isSelf ? "me" : "ai");
+      const th = isSelf ? { seal:"我", color:"var(--cinnabar)" }
+        : (m.kind==="peer" ? { seal:"友", color:"var(--moss)" } : getRoleTheme(m.who));
+      if(cls === "safety"){
+        return `<div class="chat-msg safety"><div class="chat-bubble"><span class="who">${esc(m.who)}</span><div style="white-space:pre-wrap">${esc(m.text)}</div></div></div>`;
+      }
+      return `<div class="chat-msg ${cls}" style="--rc:${th.color}"><span class="role-seal" style="width:26px;height:26px;font-size:12px">${th.seal}</span><div class="chat-bubble"><span class="who">${esc(isSelf ? (m.who + "（你）") : m.who)}</span><div>${esc(m.text).replace(/\n/g,"<br/>")}</div></div></div>`;
+    }
+
     function renderCloudDual(){
       if(!room){
-        openModal("云端双人圆桌 · 跨设备真同桌 / 真 AI 伙伴匹配",
-          `<div class="muted">支持发 6 位桌号给另一台设备/好友实时同桌对聊，也可一键匹配真 AI 知乎同伴体验「开场→主持人主动退场→纪要」。</div>
-           <label class="muted">今晚的匿名议题（双方只看到这一句）</label>
-           <input class="input" id="dualTopicIn" value="${esc(topic)}" placeholder="写下今晚卡住你的一件事…"/>
-           <div style="border-top:1px dashed var(--line);padding-top:10px;margin-top:4px">
-             <div class="muted" style="margin-bottom:4px">或者输入好友发来的 6 位桌号直接入座：</div>
-             <div class="row"><input class="input" id="dualJoinCode" style="flex:1" placeholder="例如 KS-4821"/><button class="btn" id="btnDualJoinCode">输入桌号入座</button></div>
-           </div>`,
+        openModal("🌙 深夜圆桌 · 随机匹配同频陌生人",
+          `<div class="muted">写下一句今晚想聊的匿名议题（双方只看得到这句话，不暴露身份）。点击开始后，系统将从云端匹配池为你随机匹配此刻同样想找人聊天的陌生人；若当前暂无其他真人在线，随时可一键请真 AI 匿名知乎同伴补位入座。</div>
+           <label class="muted">今晚的匿名议题（仅用于破冰，不暴露个人信息）</label>
+           <input class="input" id="dualTopicIn" value="${esc(topic)}" placeholder="例如：最近总觉得有点迷茫，想找个陌生人随便聊聊…"/>`,
           [
-            {text:"✨ 立即匹配真 AI 知乎同伴开桌",cls:"btn primary",onClick:async ()=>{
+            {text:"🌙 开始随机匹配陌生人",cls:"btn primary",onClick:async ()=>{
+              topic = $("dualTopicIn").value.trim() || topic;
+              try{
+                let res;
+                try{
+                  res = await apiJson("/api/dual-rooms/match","POST",{ topic, hostName:role.name, clientId });
+                }catch(matchErr){
+                  if(String(matchErr.message || "").includes("404")){
+                    res = await apiJson("/api/dual-rooms","POST",{ topic, hostName:role.name, mode:"human" });
+                  }else{ throw matchErr; }
+                }
+                room = res.room; seat = res.seat || "A";
+                if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+                room.cancelled = false;
+                pollTimer = setInterval(pollRoom, 1800);
+                if(res.matched) toast("✨ 秒配成功！已为你匹配到一位同样想找人聊天的陌生人");
+                renderCloudDual();
+              }catch(err){ toast("匹配失败：" + err.message); }
+            }},
+            {text:"✨ 直接匹配真 AI 匿名知乎同伴",cls:"btn",onClick:async ()=>{
               topic = $("dualTopicIn").value.trim() || topic;
               try{
                 const res = await apiJson("/api/dual-rooms","POST",{ topic, hostName:role.name, mode:"ai-peer" });
                 room = res.room; seat = "A"; renderCloudDual();
-              }catch(err){ toast("创建失败：" + err.message); }
-            }},
-            {text:"生成桌号邀请好友跨设备同桌",cls:"btn",onClick:async ()=>{
-              topic = $("dualTopicIn").value.trim() || topic;
-              try{
-                const res = await apiJson("/api/dual-rooms","POST",{ topic, hostName:role.name, mode:"human" });
-                room = res.room; seat = "A";
-                stopPoll(); pollTimer = setInterval(pollRoom, 2200);
-                renderCloudDual();
-              }catch(err){ toast("创建失败：" + err.message); }
+              }catch(err){ toast("匹配失败：" + err.message); }
             }},
             {text:"关闭",cls:"btn",onClick:closeModal}
           ], stopPoll);
-        const jb = $("btnDualJoinCode");
-        if(jb){
-          jb.onclick = async ()=>{
-            const code = $("dualJoinCode").value.trim().toUpperCase();
-            if(!/^KS-\d{4}$/.test(code)){ toast("请输入形如 KS-1234 的桌号"); return; }
-            try{
-              const res = await apiJson("/api/dual-rooms/" + encodeURIComponent(code) + "/join", "POST", {});
-              room = res.room; seat = "B";
-              stopPoll(); pollTimer = setInterval(pollRoom, 2200);
-              renderCloudDual();
-              toast("已加入圆桌 " + code);
-            }catch(err){ toast(err.message); }
-          };
-        }
         return;
       }
 
       const prog = steps.map((s,i)=>i===room.stage?`<strong style="color:var(--cinnabar)">【${s}】</strong>`:s).join(" → ");
-      const logHtml = room.messages.map(m=>{
-        const cls = m.kind==="safety" ? "safety" : (m.kind==="me" ? "me" : "ai");
-        return `<div class="chat-msg ${cls}" style="margin-bottom:8px"><span class="who">${esc(m.who)}：</span><span>${esc(m.text).replace(/\n/g,"<br/>")}</span></div>`;
-      }).join("");
+      const logHtml = room.messages.map(renderDualBubble).join("");
+      const waitBanner = room.stage===1
+        ? `<div style="display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:10px;background:rgba(15,61,62,.06);border:1px solid rgba(15,61,62,.16);font-size:12.5px;color:var(--moss)"><span class="typing-dots"><i></i><i></i><i></i></span><span>正在深夜匹配池寻找此刻同样想找人聊天的匿名陌生人…（实时感应中，另开标签页可亲测双人秒配）</span></div>`
+        : "";
       const chatPart = (room.stage===2 || room.stage===3)
-        ? `<div class="row"><input class="input" id="dualInput" style="flex:1" placeholder="作为${seat==="B"?"同伴 B":"参与者 A"}说一句…（按 Enter 发送）"/><button class="btn primary sm" id="btnDualSpeak">发言</button></div>`
+        ? `<div class="row"><input class="input" id="dualInput" style="flex:1" placeholder="作为匿名旅人 ${seat} 说一句…（按 Enter 发送）"/><button class="btn primary sm" id="btnDualSpeak">发言</button></div>`
         : "";
       const btns = [];
       if(room.stage===1){
-        btns.push({text:"复制桌号发给朋友 ("+room.code+")",cls:"btn",onClick:()=>{ navigator.clipboard && navigator.clipboard.writeText(room.code); toast("已复制桌号 " + room.code); }});
-        btns.push({text:"先匹配真 AI 知乎同伴入座",cls:"btn primary",onClick:async ()=>{
-          const res = await apiJson(`/api/dual-rooms/${room.code}/ai-join`, "POST", {});
-          room = res.room; renderCloudDual();
+        btns.push({text:"✨ 不等了，先让真 AI 匿名知乎同伴入座",cls:"btn primary",onClick:async ()=>{
+          try{
+            const res = await apiJson(`/api/dual-rooms/${room.code}/ai-join`, "POST", {});
+            room = res.room; renderCloudDual();
+          }catch(err){ toast(err.message); }
         }});
+        btns.push({text:"退出匹配",cls:"btn",onClick:closeModal});
       }else if(room.stage===2 || room.stage===3){
         if(!room.hostPresent){
           btns.push({text:"请看山回来",cls:"btn",onClick:async ()=>{
@@ -1685,13 +1710,16 @@ function openDualRoundtable(initialTopic){
           const res = await apiJson(`/api/dual-rooms/${room.code}/close`, "POST", {});
           room = res.room; stopPoll(); renderCloudDual();
         }});
+        btns.push({text:"关闭",cls:"btn",onClick:closeModal});
       }else if(room.stage===4){
         btns.push({text:"交给桌宠跟进",cls:"btn primary",onClick:()=>{ setTask(room.summary || ("围绕「"+room.topic+"」完成一个小动作")); closeModal(); openPage(3); toast("已将圆桌下一步交给桌宠"); }});
+        btns.push({text:"关闭",cls:"btn",onClick:closeModal});
       }
-      btns.push({text:"关闭",cls:"btn",onClick:closeModal});
-      openModal(`云端双人圆桌 · ${room.code}（${room.mode==="ai-peer"?"真 AI 同伴":"跨设备真人桌"}）`,
-        `<div class="row" style="justify-content:space-between;font-size:12.5px;color:var(--moss)"><span>${prog}</span><span class="cloud-pill-tag">桌号 ${esc(room.code)} · ${esc(room.participants.join(" + "))}</span></div>
-         <div class="white-box" id="dualLogBox" style="height:240px;background:var(--surface)">${logHtml}</div>
+      const modeBadge = room.stage===1 ? "随机匹配池等待中" : (room.mode==="ai-peer" ? "真 AI 匿名同伴补位" : "随机匹配真人同桌");
+      openModal(`🌙 深夜圆桌 · ${modeBadge}`,
+        `<div class="row" style="justify-content:space-between;font-size:12.5px;color:var(--moss)"><span>${prog}</span><span class="cloud-pill-tag">${esc(room.participants.join(" + "))}</span></div>
+         ${waitBanner}
+         <div class="white-box" id="dualLogBox" style="height:240px;background:var(--surface);display:flex;flex-direction:column;gap:8px">${logHtml}</div>
          ${chatPart}`, btns, stopPoll);
       const lb = $("dualLogBox"); if(lb) lb.scrollTop = lb.scrollHeight;
       const speakBtn = $("btnDualSpeak");

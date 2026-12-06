@@ -1112,30 +1112,106 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // ===== Real Cross-Device Dual Roundtable Rooms =====
-    if (req.method === "POST" && p === "/api/dual-rooms") {
+    // ===== Real Cloud Stranger Random Matchmaking & Dual Roundtable =====
+    const MATCH_WAIT_TTL = 5 * 60 * 1000;
+    const activeWaitingRooms = (excludeClientId) => {
+      const now = Date.now();
+      return Object.values(store.dualRooms)
+        .filter(r => r && r.mode === "human" && r.stage === 1 && !r.cancelled && (now - (r.updatedAt || 0)) < MATCH_WAIT_TTL)
+        .filter(r => !excludeClientId || r.creatorClientId !== excludeClientId)
+        .sort((a, b) => (a.createdAt || a.updatedAt || 0) - (b.createdAt || b.updatedAt || 0));
+    };
+
+    if (req.method === "POST" && p === "/api/dual-rooms/match") {
       const body = await readJsonBody(req);
-      const topic = String(body.topic || "第一份实习不太适合我").trim().slice(0, 120);
+      const topic = String(body.topic || "今晚有点睡不着，想找人随便聊聊").trim().slice(0, 120);
       const hostName = String(body.hostName || "温").trim().slice(0, 12);
-      const mode = body.mode === "ai-peer" ? "ai-peer" : "human";
+      const clientId = String(body.clientId || "").trim().slice(0, 64) || ("anon-" + crypto.randomBytes(4).toString("hex"));
+
+      // 1. Check if another real stranger is currently waiting in the matchmaking pool
+      const candidates = activeWaitingRooms(clientId);
+      if (candidates.length > 0) {
+        const room = candidates[0];
+        room.stage = 2;
+        room.mode = "human";
+        room.topicB = topic;
+        room.partnerClientId = clientId;
+        room.participants = ["匿名旅人 A", "匿名旅人 B"];
+        room.messages.push({
+          who: `${room.hostName}（主持人）`,
+          kind: "host",
+          text: `已随机匹配到一位此刻同样想找人聊天的匿名陌生人！\n· 旅人 A 今晚想聊：「${room.topic}」\n· 旅人 B 今晚想聊：「${topic}」\n两位先互相打个招呼、挑一个具体的小片段聊起吧，聊顺了我就自动退到幕后，把空间留给你们。`,
+          at: nowStr()
+        });
+        room.updatedAt = Date.now();
+        persistStore();
+        return sendJson(res, 200, { ok: true, matched: true, seat: "B", room, waitingCount: Math.max(0, candidates.length - 1) });
+      }
+
+      // 2. Otherwise enqueue this stranger into the live matchmaking pool
+      // Cancel any previous stale waiting room from the same clientId
+      Object.values(store.dualRooms).forEach(r => {
+        if (r && r.stage === 1 && r.creatorClientId === clientId) r.cancelled = true;
+      });
       const code = makeRoomCode();
+      const nowTs = Date.now();
       const room = {
         code,
         topic,
+        topicB: "",
+        hostName,
+        mode: "human",
+        stage: 1, // 1 waiting random match, 2 host opening, 3 host stepped back, 4 closed
+        hostPresent: true,
+        cancelled: false,
+        creatorClientId: clientId,
+        participants: ["匿名旅人 A"],
+        humanTurns: 0,
+        createdAt: nowTs,
+        updatedAt: nowTs,
+        messages: [
+          {
+            who: `${hostName}（主持人）`,
+            kind: "host",
+            text: `你已进入「深夜随机匹配池」（匿名议题：「${topic}」）。正在寻找此刻同样想找人聊天的陌生人，一旦匹配成功会立刻为你开桌；若当前暂无其他真人在线，你也可以随时点下方按钮，先请一位真 AI 匿名知乎同伴入座。`,
+            at: nowStr()
+          }
+        ],
+        summary: ""
+      };
+      store.dualRooms[code] = room;
+      trimRooms();
+      persistStore();
+      return sendJson(res, 200, { ok: true, matched: false, seat: "A", room, waitingCount: activeWaitingRooms().length });
+    }
+
+    if (req.method === "POST" && p === "/api/dual-rooms") {
+      const body = await readJsonBody(req);
+      const topic = String(body.topic || "今晚有点睡不着，想找人随便聊聊").trim().slice(0, 120);
+      const hostName = String(body.hostName || "温").trim().slice(0, 12);
+      const mode = body.mode === "ai-peer" ? "ai-peer" : "human";
+      const code = makeRoomCode();
+      const nowTs = Date.now();
+      const room = {
+        code,
+        topic,
+        topicB: "",
         hostName,
         mode,
         stage: mode === "ai-peer" ? 2 : 1, // 1 waiting partner, 2 host opening, 3 host stepped back, 4 closed
         hostPresent: true,
-        participants: mode === "ai-peer" ? ["参与者 A", "匿名知乎同伴 B (真AI匹配)"] : ["参与者 A"],
+        cancelled: false,
+        participants: mode === "ai-peer" ? ["匿名旅人 A", "匿名知乎同伴 B (真AI补位)"] : ["匿名旅人 A"],
         humanTurns: 0,
-        updatedAt: Date.now(),
+        createdAt: nowTs,
+        updatedAt: nowTs,
         messages: [
           {
             who: `${hostName}（主持人）`,
             kind: "host",
             text: mode === "ai-peer"
               ? `两位已经围绕匿名议题「${topic}」入座了。先各自挑一个最具体的时刻说说吧，聊顺了我就退到幕后把空间留给你们。`
-              : `圆桌已开启（桌号 ${code}）。把桌号发给朋友，或让另一台设备点击「加入圆桌」即可实时对聊；也可以直接点「匹配一位真 AI 知乎同伴」立刻开聊。`,
+              : `你已进入「深夜随机匹配池」（议题：「${topic}」）。正在寻找此刻同样想找人聊天的匿名陌生人，也可直接点下方按钮匹配一位真 AI 匿名知乎同伴立刻开聊。`,
             at: nowStr()
           }
         ],
@@ -1150,23 +1226,35 @@ const server = http.createServer(async (req, res) => {
     const roomGet = p.match(/^\/api\/dual-rooms\/(KS-\d{4})$/);
     if (req.method === "GET" && roomGet) {
       const room = store.dualRooms[roomGet[1]];
-      if (!room) return sendJson(res, 404, { ok: false, error: "未找到该桌号，请核对是否输入正确" });
-      return sendJson(res, 200, { ok: true, room });
+      if (!room) return sendJson(res, 404, { ok: false, error: "未找到该圆桌，请重新开始匹配" });
+      if (room.stage === 1 && !room.cancelled) {
+        room.updatedAt = Date.now();
+      }
+      return sendJson(res, 200, { ok: true, room, waitingCount: activeWaitingRooms().length });
     }
 
-    const roomAct = p.match(/^\/api\/dual-rooms\/(KS-\d{4})\/(join|ai-join|message|host|close)$/);
+    const roomAct = p.match(/^\/api\/dual-rooms\/(KS-\d{4})\/(join|ai-join|cancel|message|host|close)$/);
     if (req.method === "POST" && roomAct) {
       const [, code, act] = roomAct;
       const room = store.dualRooms[code];
       if (!room) return sendJson(res, 404, { ok: false, error: "圆桌不存在" });
       const body = await readJsonBody(req);
 
+      if (act === "cancel") {
+        if (room.stage === 1) {
+          room.cancelled = true;
+          room.updatedAt = Date.now();
+          persistStore();
+        }
+        return sendJson(res, 200, { ok: true });
+      }
+
       if (act === "join") {
-        if (!room.participants.includes("同伴 B")) {
-          room.participants.push("同伴 B");
+        if (!room.participants.some(x => x.includes("B"))) {
+          room.participants.push("匿名旅人 B");
           room.mode = "human";
           room.stage = 2;
-          room.messages.push({ who: `${room.hostName}（主持人）`, kind: "host", text: `匿名同伴 B 已接受邀请入座！围绕「${room.topic}」，两位先各说一个具体经历吧。`, at: nowStr() });
+          room.messages.push({ who: `${room.hostName}（主持人）`, kind: "host", text: `匿名旅人 B 已随机匹配入座！围绕「${room.topic}」，两位先各说一个具体经历吧。`, at: nowStr() });
         }
         room.updatedAt = Date.now();
         persistStore();
@@ -1176,7 +1264,7 @@ const server = http.createServer(async (req, res) => {
       if (act === "ai-join") {
         room.mode = "ai-peer";
         room.stage = 2;
-        if (!room.participants.some(x => x.includes("B"))) room.participants.push("匿名知乎同伴 B (真AI匹配)");
+        if (!room.participants.some(x => x.includes("B"))) room.participants.push("匿名知乎同伴 B (真AI补位)");
         room.messages.push({ who: `${room.hostName}（主持人）`, kind: "host", text: `一位有过相似经历的匿名知乎伙伴已入座。你们聊开后我会主动退到幕后，需要时再叫我回来。`, at: nowStr() });
         room.updatedAt = Date.now();
         persistStore();
@@ -1185,9 +1273,10 @@ const server = http.createServer(async (req, res) => {
 
       if (act === "message") {
         const text = String(body.text || "").trim().slice(0, 600);
-        const roleTag = body.seat === "B" ? "同伴 B" : "参与者 A";
+        const seatTag = body.seat === "B" ? "B" : "A";
+        const roleTag = seatTag === "B" ? "匿名旅人 B" : "匿名旅人 A";
         if (!text) return sendJson(res, 400, { ok: false, error: "发言不能为空" });
-        room.messages.push({ who: roleTag, kind: roleTag === "参与者 A" ? "me" : "peer", text, at: nowStr() });
+        room.messages.push({ who: roleTag, seat: seatTag, kind: seatTag === "A" ? "me" : "peer", text, at: nowStr() });
 
         if (CRISIS_RE.test(text)) {
           room.messages.push({ who: "心理安全护栏", kind: "safety", text: CRISIS_REPLY, at: nowStr() });
