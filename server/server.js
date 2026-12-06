@@ -152,9 +152,78 @@ const DEFAULT_REPOS = [
   }
 ];
 
+const DEFAULT_ENVELOPES = [
+  {
+    id: "env-seed-1",
+    clientId: "seed-1",
+    alias: "西湖边看雾的人",
+    content: "第一份实习干了两周，每天都在整理表格和核对格式，看着同期的人都在做核心项目，心里有点发虚。但我又不敢直接问主管，怕显得眼高手低。如果你也经历过这种落差，后来是怎么熬过去的？",
+    mood: "职场落差与自我怀疑",
+    themes: ["实习", "职场成长", "沟通"],
+    summary: "初入职场做基础琐事产生的落差感与沟通犹豫",
+    isSeed: true,
+    matchedWithId: "",
+    matchReason: "",
+    createdAt: Date.now() - 86400000,
+    at: "12/06 22:15",
+    replies: []
+  },
+  {
+    id: "env-seed-2",
+    clientId: "seed-2",
+    alias: "草稿箱常驻居民",
+    content: "每次在知乎写完一篇很认真的长回答，临点发布前都会突然退缩——总觉得评论区会有人抓着我某一句不够严谨的话猛怼。结果草稿箱攒了十几篇，一篇都没发出去。真羡慕那些敢把不完美想法亮出来的人。",
+    mood: "表达顾虑与完美主义",
+    themes: ["写作", "知乎创作", "表达焦虑"],
+    summary: "认真写作却因害怕被批评而把草稿留在草稿箱",
+    isSeed: true,
+    matchedWithId: "",
+    matchReason: "",
+    createdAt: Date.now() - 72000000,
+    at: "12/06 23:05",
+    replies: []
+  },
+  {
+    id: "env-seed-3",
+    clientId: "seed-3",
+    alias: "凌晨两点的茶水间",
+    content: "明明今天也没发生什么大事，但躺下之后脑子就是停不下来，一直在复盘前年的一个决定，又在焦虑明年的事。不想发朋友圈矫情，也不想打扰朋友睡觉，只想把这股悬在半空的感觉装进信封里寄出去。",
+    mood: "深夜内耗与思绪过载",
+    themes: ["失眠", "内耗", "情绪安放"],
+    summary: "深夜独自反刍过去与焦虑未来的失眠时刻",
+    isSeed: true,
+    matchedWithId: "",
+    matchReason: "",
+    createdAt: Date.now() - 54000000,
+    at: "12/06 23:40",
+    replies: []
+  },
+  {
+    id: "env-seed-4",
+    clientId: "seed-4",
+    alias: "半路出家的造梦人",
+    content: "最近脑子里冒出一个很喜欢的小产品点子，下班后断断续续写了一周代码，却突然怀疑「是不是只有我自己觉得有用」。做独立小东西最孤独的瞬间，大概就是对着屏幕不知道该继续打磨还是趁早放弃。",
+    mood: "创作孤独与方向迷茫",
+    themes: ["独立开发", "创意", "坚持"],
+    summary: "业余打磨个人创意作品时的孤独与自我质疑",
+    isSeed: true,
+    matchedWithId: "",
+    matchReason: "",
+    createdAt: Date.now() - 36000000,
+    at: "12/07 00:01",
+    replies: []
+  }
+];
+
 // ===== Atomic JSON Persistence =====
 fs.mkdirSync(DATA_DIR, { recursive: true });
-let store = { repos: JSON.parse(JSON.stringify(DEFAULT_REPOS)), dualRooms: {}, visits: 0, oauthLogins: 0 };
+let store = {
+  repos: JSON.parse(JSON.stringify(DEFAULT_REPOS)),
+  dualRooms: {},
+  envelopes: JSON.parse(JSON.stringify(DEFAULT_ENVELOPES)),
+  visits: 0,
+  oauthLogins: 0
+};
 if (fs.existsSync(STORE_PATH)) {
   try {
     const loaded = JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
@@ -163,6 +232,9 @@ if (fs.existsSync(STORE_PATH)) {
     }
     if (loaded && loaded.dualRooms && typeof loaded.dualRooms === "object") {
       store.dualRooms = loaded.dualRooms;
+    }
+    if (loaded && Array.isArray(loaded.envelopes) && loaded.envelopes.length) {
+      store.envelopes = loaded.envelopes;
     }
     if (loaded && typeof loaded.visits === "number") store.visits = loaded.visits;
     if (loaded && typeof loaded.oauthLogins === "number") store.oauthLogins = loaded.oauthLogins;
@@ -1360,6 +1432,183 @@ const server = http.createServer(async (req, res) => {
         persistStore();
         return sendJson(res, 200, { ok: true, room });
       }
+    }
+
+    // ===== Drifting Envelopes (漂流信封 · AI Semantic Analysis & Mutual Exchange) =====
+    function heuristicAnalyzeAndMatch(content, candidates) {
+      const kwGroups = [
+        { mood: "职场落差与自我怀疑", themes: ["实习", "职场", "工作"], re: /实习|工作|同事|主管|加班|面试|职业|简历|公司|跳槽|表格/ },
+        { mood: "表达顾虑与创作焦虑", themes: ["写作", "知乎", "表达"], re: /知乎|草稿|写作|回答|评论|发布|被怼|表达|文章/ },
+        { mood: "深夜内耗与情绪安放", themes: ["失眠", "深夜", "内耗"], re: /失眠|睡不着|凌晨|深夜|焦虑|内耗|孤独|情绪|难过|累/ },
+        { mood: "独立创作与方向探索", themes: ["创意", "产品", "开发"], re: /点子|创意|产品|代码|黑客松|项目|开源|开发|创业|AI/ }
+      ];
+      const hit = kwGroups.find(g => g.re.test(content)) || { mood: "夜色心事与真诚倾诉", themes: ["倾诉", "成长", "深夜"] };
+      let best = candidates[0] || null;
+      let bestScore = -1;
+      for (const c of candidates) {
+        let score = c.isSeed ? 0 : 4; // prioritize real waiting strangers!
+        for (const t of hit.themes) {
+          if ((c.content || "").includes(t) || (c.themes || []).includes(t)) score += 3;
+        }
+        for (const ch of new Set(content.replace(/[^\u4e00-\u9fa5]/g, ""))) {
+          if ((c.content || "").includes(ch)) score += 0.08;
+        }
+        if (score > bestScore) { bestScore = score; best = c; }
+      }
+      const reason = best
+        ? `两封信在「${hit.mood}」与当下心境上高度同频，看山决定把你们的信封交换给彼此。`
+        : "这封信已封缄投入云端漂流瓶池，等待下一位同频有缘人与你交换。";
+      return {
+        mood: hit.mood,
+        themes: hit.themes,
+        summary: content.slice(0, 28) + (content.length > 28 ? "…" : ""),
+        bestMatchId: best ? best.id : "",
+        matchReason: reason
+      };
+    }
+
+    function hydrateEnvelope(env) {
+      if (!env) return null;
+      const partner = env.matchedWithId ? store.envelopes.find(x => x.id === env.matchedWithId) : null;
+      return {
+        id: env.id,
+        alias: env.alias,
+        content: env.content,
+        mood: env.mood,
+        themes: env.themes || [],
+        summary: env.summary || "",
+        at: env.at,
+        matchedWithId: env.matchedWithId || "",
+        matchReason: env.matchReason || "",
+        replies: env.replies || [],
+        partner: partner ? {
+          id: partner.id,
+          alias: partner.alias,
+          content: partner.content,
+          mood: partner.mood,
+          themes: partner.themes || [],
+          at: partner.at,
+          isSeed: !!partner.isSeed,
+          replies: partner.replies || []
+        } : null
+      };
+    }
+
+    if (req.method === "GET" && p === "/api/envelopes") {
+      const cid = String(u.searchParams.get("clientId") || "").trim().slice(0, 64);
+      const mine = cid
+        ? store.envelopes.filter(e => e.clientId === cid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(hydrateEnvelope)
+        : [];
+      return sendJson(res, 200, {
+        ok: true,
+        poolCount: store.envelopes.length,
+        myEnvelopes: mine
+      });
+    }
+
+    if (req.method === "POST" && p === "/api/envelopes") {
+      const body = await readJsonBody(req);
+      const content = String(body.content || "").trim().slice(0, 1200);
+      const clientId = String(body.clientId || "").trim().slice(0, 64) || ("env-u-" + crypto.randomBytes(4).toString("hex"));
+      const alias = String(body.alias || "").trim().slice(0, 24) || "匿名寄信人";
+      if (content.length < 6) return sendJson(res, 400, { ok: false, error: "信件内容至少写 6 个字吧，让 AI 能读懂你的心境。" });
+      if (CRISIS_RE.test(content)) {
+        return sendJson(res, 200, { ok: true, safety: true, text: CRISIS_REPLY });
+      }
+
+      // Candidate selection: 1) Real unmatched strangers from other clients first, 2) Other real envelopes, 3) Seed envelopes
+      const unmatchedReal = store.envelopes.filter(e => !e.isSeed && e.clientId !== clientId && !e.matchedWithId);
+      const otherPool = store.envelopes.filter(e => e.clientId !== clientId && !unmatchedReal.includes(e));
+      const candidates = [...unmatchedReal, ...otherPool].slice(0, 12);
+
+      let analysis = heuristicAnalyzeAndMatch(content, candidates);
+      let aiPowered = false;
+
+      const q = checkAiQuota(ip);
+      if (q.ok && (CFG.llmApiKey || CFG.zhihuSecret) && candidates.length > 0) {
+        try {
+          const candDesc = candidates.map(c =>
+            `[ID:${c.id}${c.isSeed ? "" : " | 真实等待换信"} | 笔名:${c.alias}] ${c.content.slice(0, 160)}`
+          ).join("\n");
+          const sysPrompt =
+            "你是《陪你看山》的「漂流信封」AI 语义配对官。你的任务是深度阅读用户刚写的一封信，分析其核心情绪、主题关键词，并从候选漂流信封池中选出**最适合与这封信双向交换**的一封（优先考虑情绪共振、经历互补或话题契合；若有多封契合，优先选标注了「真实等待换信」的信封）。" +
+            "严格只输出纯 JSON，不要任何 Markdown 代码块：" +
+            '{"mood":"4-8字情绪/心境标签","themes":["词1","词2","词3"],"summary":"20字内核心摘要","bestMatchId":"必须完全等于候选列表中的一个ID","matchReason":"1-2句温柔克制、有洞察力的配对理由，说明为什么把这两封信交换给彼此"}';
+          const userPrompt = `【新投入的信】\n笔名：${alias}\n内容：${content}\n\n【候选漂流信封池】\n${candDesc}`;
+          const r = await callCloudLLM("fast", sysPrompt, userPrompt, 420);
+          const sIdx = r.text.indexOf("{");
+          const eIdx = r.text.lastIndexOf("}");
+          if (sIdx >= 0 && eIdx > sIdx) {
+            const parsed = JSON.parse(r.text.slice(sIdx, eIdx + 1));
+            const validTarget = candidates.find(c => c.id === parsed.bestMatchId);
+            analysis = {
+              mood: String(parsed.mood || analysis.mood).slice(0, 24),
+              themes: Array.isArray(parsed.themes) && parsed.themes.length ? parsed.themes.slice(0, 4).map(x => String(x).slice(0, 12)) : analysis.themes,
+              summary: String(parsed.summary || analysis.summary).slice(0, 60),
+              bestMatchId: validTarget ? validTarget.id : analysis.bestMatchId,
+              matchReason: String(parsed.matchReason || analysis.matchReason).slice(0, 180)
+            };
+            aiPowered = true;
+          }
+        } catch (err) {
+          console.warn("[envelopes AI match] fallback:", err.message);
+        }
+      }
+
+      const env = {
+        id: "env-" + Date.now() + "-" + crypto.randomBytes(2).toString("hex"),
+        clientId,
+        alias,
+        content,
+        mood: analysis.mood,
+        themes: analysis.themes,
+        summary: analysis.summary,
+        isSeed: false,
+        matchedWithId: analysis.bestMatchId || "",
+        matchReason: analysis.matchReason || "",
+        createdAt: Date.now(),
+        at: nowStr(),
+        replies: []
+      };
+
+      // If matched with an unmatched real stranger, perform MUTUAL exchange so both sides receive each other's letter!
+      const partner = env.matchedWithId ? store.envelopes.find(x => x.id === env.matchedWithId) : null;
+      if (partner && !partner.isSeed && !partner.matchedWithId) {
+        partner.matchedWithId = env.id;
+        partner.matchReason = env.matchReason;
+      }
+
+      store.envelopes.unshift(env);
+      if (store.envelopes.length > 120) {
+        // Keep all seeds + most recent 100 user envelopes
+        const seeds = store.envelopes.filter(e => e.isSeed);
+        const users = store.envelopes.filter(e => !e.isSeed).slice(0, 100);
+        store.envelopes = [...users, ...seeds];
+      }
+      persistStore();
+      return sendJson(res, 200, {
+        ok: true,
+        aiPowered,
+        poolCount: store.envelopes.length,
+        envelope: hydrateEnvelope(env)
+      });
+    }
+
+    const envReplyMatch = p.match(/^\/api\/envelopes\/([a-zA-Z0-9_-]+)\/reply$/);
+    if (req.method === "POST" && envReplyMatch) {
+      const target = store.envelopes.find(e => e.id === envReplyMatch[1]);
+      if (!target) return sendJson(res, 404, { ok: false, error: "这封漂流信封不存在" });
+      const body = await readJsonBody(req);
+      const text = String(body.text || "").trim().slice(0, 600);
+      const fromAlias = String(body.alias || "").trim().slice(0, 24) || "收到信的有缘人";
+      if (!text) return sendJson(res, 400, { ok: false, error: "回信内容不能为空" });
+      if (CRISIS_RE.test(text)) {
+        return sendJson(res, 200, { ok: true, safety: true, text: CRISIS_REPLY });
+      }
+      target.replies = target.replies || [];
+      target.replies.push({ from: fromAlias, text, at: nowStr() });
+      persistStore();
+      return sendJson(res, 200, { ok: true, envelope: hydrateEnvelope(target) });
     }
 
     // Clean favicon response (zero browser console 404s)
