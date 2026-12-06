@@ -19,6 +19,7 @@ server/data/
 *.dat
 *.env
 .env.*
+!server/.env.example
 .DS_Store
 Thumbs.db
 desktop.ini
