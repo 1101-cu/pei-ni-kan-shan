@@ -21,10 +21,10 @@
       idx: 1,
       name: "深夜圆桌",
       place: "月下圆亭",
-      hint: "五座山角色卡倾诉 · 双人圆桌主持人退场",
-      x: 0.0, z: -8.3,
-      entryX: 0.0, entryZ: -5.6,
-      blockR: 2.25,
+      hint: "五座山 1v1 倾诉 · 随机匹配陌生人双人桌",
+      x: -2.5, z: -8.1,
+      entryX: -1.8, entryZ: -5.4,
+      blockR: 2.1,
       color: 0xd97d3a,
       hex: "#D27536"
     },
@@ -60,12 +60,23 @@
       blockR: 2.2,
       color: 0x2f758a,
       hex: "#2B6F84"
+    },
+    {
+      idx: 5,
+      name: "漂流信封",
+      place: "漂流渡口",
+      hint: "写信投入漂流瓶 · AI 语义分析让合适的人双向换信",
+      x: 2.8, z: -8.0,
+      entryX: 2.0, entryZ: -5.4,
+      blockR: 2.05,
+      color: 0xb94a3e,
+      hex: "#B94A3E"
     }
   ];
 
   const KANSHAN_LINES = [
     "嗯，我在呢。点一下你想去的建筑吧。",
-    "从上面看，五座山正好围着石坪呢。",
+    "月下圆亭旁边多了座漂流渡口，去投一封漂流信吗？",
     "青绿书阁的窗亮着，去围读草稿吗？",
     "月下圆亭沏好了热茶，随时可以坐一会儿。",
     "灵感共创树又结出新点子了，去逛逛吧。"
@@ -1077,6 +1088,88 @@
           animRefs.astrolabeRings.push(rg);
         });
         addStationLight(root, 0, 2.7, 0, 0x7beee6, 16);
+      } else if (st.idx === 5) {
+        // 5 · 漂流信封 · 漂流渡口 (Waterside Song Post Pavilion + Floating Wax-Sealed Envelope & Drifting Bottle)
+        const deckMat = new THREE.MeshStandardMaterial({ color: 0x8d6346, roughness: 0.78 });
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.24, 2.2), deckMat);
+        deck.position.y = 0.48;
+        deck.castShadow = true;
+        deck.receiveShadow = true;
+        root.add(deck);
+
+        // Two vermilion Song-Dynasty pavilion posts + curved celadon eave
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0xa63d33, roughness: 0.52 });
+        [-1.02, 1.02].forEach(px => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 2.25, 12), pillarMat);
+          post.position.set(px, 1.66, -0.42);
+          post.castShadow = true;
+          root.add(post);
+        });
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.16, 0.22), pillarMat);
+        beam.position.set(0, 2.74, -0.42);
+        beam.castShadow = true;
+        root.add(beam);
+
+        const eaveRoof = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 1.85, 0.72, 4),
+          new THREE.MeshStandardMaterial({ map: createRoofTexture("#2c6862", "#1e4b47"), roughness: 0.45 })
+        );
+        eaveRoof.rotation.y = Math.PI / 4;
+        eaveRoof.scale.set(1.18, 1.0, 0.72);
+        eaveRoof.position.set(0, 3.16, -0.42);
+        eaveRoof.castShadow = true;
+        root.add(eaveRoof);
+
+        // Warm glowing lantern under the eave
+        const lan = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), makeLanternMat(0xffd28a));
+        lan.position.set(-0.78, 2.42, -0.18);
+        root.add(lan);
+
+        // Cinnabar Song Letter Post Pillar
+        const postBox = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.12, 0.44), new THREE.MeshStandardMaterial({ color: 0xb94a3e, roughness: 0.46 }));
+        postBox.position.set(-0.62, 1.16, 0.42);
+        postBox.castShadow = true;
+        root.add(postBox);
+        const postCap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.12, 0.56), new THREE.MeshStandardMaterial({ color: 0x265956, roughness: 0.48 }));
+        postCap.position.set(-0.62, 1.76, 0.42);
+        root.add(postCap);
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: 0x2b1815 }));
+        slot.position.set(-0.62, 1.48, 0.65);
+        root.add(slot);
+
+        // Floating Luminous Drifting Bottle + Rice-Paper Wax-Sealed Envelope (gently rotates!)
+        const floatGrp = new THREE.Group();
+        floatGrp.position.set(0.46, 1.72, 0.35);
+        const bottleBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.28, 0.62, 16),
+          new THREE.MeshStandardMaterial({ color: 0x8de0d6, transparent: true, opacity: 0.72, roughness: 0.18, metalness: 0.1 })
+        );
+        bottleBody.position.set(-0.34, -0.25, 0);
+        bottleBody.rotation.z = 0.24;
+        floatGrp.add(bottleBody);
+        const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xd4a46a, roughness: 0.85 }));
+        cork.position.set(-0.44, 0.12, 0);
+        cork.rotation.z = 0.24;
+        floatGrp.add(cork);
+
+        const envPaper = new THREE.Mesh(
+          new THREE.BoxGeometry(0.86, 0.56, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0xfff8e7, roughness: 0.65, emissive: 0x442a16, emissiveIntensity: 0.18 })
+        );
+        envPaper.position.set(0.22, 0.14, 0.06);
+        envPaper.rotation.set(-0.18, -0.25, 0.12);
+        envPaper.castShadow = true;
+        floatGrp.add(envPaper);
+
+        const waxSeal = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.075, 16), makeLanternMat(0xd94b3d));
+        waxSeal.rotation.x = Math.PI / 2;
+        waxSeal.position.set(0.22, 0.14, 0.09);
+        floatGrp.add(waxSeal);
+
+        floatGrp.userData.sp = 0.55;
+        root.add(floatGrp);
+        animRefs.astrolabeRings.push(floatGrp);
+        addStationLight(root, 0.2, 2.2, 0.35, 0xffc688, 16);
       }
 
       registerClickable(root, st.idx);

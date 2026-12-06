@@ -498,9 +498,10 @@ textarea{resize:none;line-height:1.65}
     <nav class="nav-list">
       <button class="nav-btn active" data-page="0"><span class="nav-dot"></span>围读<span class="nav-shortcut">Ctrl+1</span></button>
       <button class="nav-btn" data-page="1"><span class="nav-dot"></span>深夜圆桌<span class="nav-shortcut">Ctrl+2</span></button>
-      <button class="nav-btn" data-page="2"><span class="nav-dot"></span>Idea 开源社区<span class="nav-shortcut">Ctrl+3</span></button>
-      <button class="nav-btn" data-page="3"><span class="nav-dot"></span>桌宠与日记<span class="nav-shortcut">Ctrl+4</span></button>
-      <button class="nav-btn" data-page="4"><span class="nav-dot"></span>模型分配师<span class="nav-shortcut">Ctrl+5</span></button>
+      <button class="nav-btn" data-page="5"><span class="nav-dot"></span>漂流信封<span class="nav-shortcut">Ctrl+3</span></button>
+      <button class="nav-btn" data-page="2"><span class="nav-dot"></span>Idea 开源社区<span class="nav-shortcut">Ctrl+4</span></button>
+      <button class="nav-btn" data-page="3"><span class="nav-dot"></span>桌宠与日记<span class="nav-shortcut">Ctrl+5</span></button>
+      <button class="nav-btn" data-page="4"><span class="nav-dot"></span>模型分配师<span class="nav-shortcut">Ctrl+6</span></button>
     </nav>
     <div class="rail-footer">
       <div id="connPill" class="conn-pill offline">● 本地演示模式（免 Key 即玩）</div>
@@ -595,7 +596,6 @@ textarea{resize:none;line-height:1.65}
               <button class="btn sm" id="btnRtReset">换一桌</button>
               <button class="btn sm" id="btnRtCopy">复制纪要</button>
               <button class="btn sm primary" id="btnDualTable">🌙 随机匹配陌生人（双人圆桌）</button>
-              <button class="btn sm" id="btnDriftEnvelope" style="border-color:rgba(166,61,51,.38);color:var(--cinnabar);background:rgba(166,61,51,.05)">✉️ 漂流信封（AI 换信）</button>
             </div>
           </div>
           <div class="muted" id="rtSubtitle">角色卡红线已注入：温柔山不敷衍夸奖、考据山对事不对人、逻辑傲娇拆漏洞必给改法。</div>
@@ -817,6 +817,44 @@ textarea{resize:none;line-height:1.65}
           </div>
         </div>
       </div>
+
+      <!-- PAGE 5: 漂流信封（AI 语义分析 + 双向换信） -->
+      <div class="page" id="page-5">
+        <div class="split-50" style="flex:1">
+          <div class="card col" style="gap:10px">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <h2 class="sec-title">✍️ 写一封漂流信，封缄投入漂流瓶</h2>
+              <span class="cloud-pill-tag" id="envPoolBadge">漂流池现有 4 封信</span>
+            </div>
+            <div class="muted" style="line-height:1.6">写下一段此刻的心事、困惑或夜色感悟。AI 会深度阅读信件的情绪与主题，从云端漂流瓶池中挑出<strong>最同频的有缘人</strong>，让你们双向交换信封。</div>
+            <input class="input" id="envPageAlias" placeholder="匿名笔名（选填，例如：南山夜归人；知乎登录后自动带入）" />
+            <textarea id="envPageContent" style="flex:1;min-height:180px;background:#fffdf7;line-height:1.78;padding:12px 14px" placeholder="写给此刻同样醒着的某位陌生人…（至少 6 个字，不暴露个人信息）"></textarea>
+            <div class="quick-chips" id="envChips">
+              <span class="muted" style="font-size:11.5px">起笔灵感：</span>
+              <button type="button" class="quick-chip" data-envchip="最近在知乎写了几篇很认真的草稿，但每次快发出去前又怕被评论区抬杠，最后都留在了草稿箱里。">怕发出去被怼</button>
+              <button type="button" class="quick-chip" data-envchip="第一份实习每天都在做重复琐事，看着别人在做核心项目心里有点发虚，又不知道怎么开口跟主管聊。">实习落差感</button>
+              <button type="button" class="quick-chip" data-envchip="凌晨睡不着，事情堆成一团，不想发朋友圈打扰别人，只想把这份悬在半空的心事寄给懂的人。">凌晨睡不着</button>
+            </div>
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <button class="btn primary" id="btnEnvSend">✉️ 封缄投递 · AI 匹配换信</button>
+              <span class="muted" id="envSendStatus"></span>
+            </div>
+          </div>
+          <div class="card col" style="gap:10px;min-height:0">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <h2 class="sec-title">📬 拆信与我的漂流信箱</h2>
+              <button class="btn sm" id="btnEnvRefresh">刷新信箱</button>
+            </div>
+            <div id="envMailbox" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:3px">
+              <div class="muted" style="padding:36px 14px;text-align:center;line-height:1.8">
+                <div style="font-size:28px;margin-bottom:6px">✉️</div>
+                <div>在左侧写下你的第一封漂流信投入漂流瓶，</div>
+                <div>AI 会立刻为你分析心境，并交换一封最同频陌生人的来信。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 </div>
@@ -968,10 +1006,11 @@ const SIM_SCENARIOS = [
 
 const PAGE_META = [
   ["围读","1 分析草稿 · 2 选一句 · 3 应用改写 · 4 查知乎参考"],
-  ["深夜圆桌","五座山 1v1 倾诉、随机匹配匿名陌生人双人桌，以及由 AI 语义配对换信的「漂流信封」。"],
+  ["深夜圆桌","五座山 1v1 倾诉，或一键随机匹配此刻同样想找人聊天的匿名陌生人（聊开后主持人主动退场）。"],
   ["Idea 开源社区","像 GitHub 一样开源创意：发布仓库、Fork 派生、知乎式 Issue 讨论与 PR 共创合并，打破创意垄断。"],
   ["桌宠与日记","可拖拽透明刘看山桌宠、5 角色自由切换、隐私最小化开关与本机日记。"],
-  ["模型分配师","多岗位模型协同分配：可视化对比 Token 与耗时节省，支持在线多阶段交付。"]
+  ["模型分配师","多岗位模型协同分配：可视化对比 Token 与耗时节省，支持在线多阶段交付。"],
+  ["漂流信封","写信投入漂流瓶，AI 自动语义分析信封内容，让最同频的两个人双向交换信封与异步回信。"]
 ];
 
 const DEFAULT_MODEL_POOL = [
@@ -1153,16 +1192,17 @@ function syncWorkflowSteps(idx){
 }
 function openPage(idx){
   activePageIdx = idx;
-  document.querySelectorAll(".nav-btn").forEach((b,i)=>b.classList.toggle("active", i===idx));
-  document.querySelectorAll(".page").forEach((p,i)=>p.classList.toggle("active", i===idx));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active", Number(b.dataset.page)===idx));
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active", p.id===("page-"+idx)));
   $("pageTitle").textContent = PAGE_META[idx][0];
   $("pageDesc").textContent = PAGE_META[idx][1];
   pulseClass($("pageTitle"), "swap", 280);
   pulseClass($("pageDesc"), "swap", 280);
-  syncWorkflowSteps(idx);
+  syncWorkflowSteps(idx===5 ? 1 : idx);
   if(window.innerWidth <= 960) window.scrollTo({ top: 0, behavior: "smooth" });
   if(idx===3) renderDiary();
   if(idx===4) animateSimBars();
+  if(idx===5) refreshEnvelopePage();
 }
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click", ()=>openPage(Number(b.dataset.page))));
 document.querySelectorAll(".workflow .step-tag").forEach((t,i)=>{
@@ -1178,7 +1218,8 @@ $("brandAvatar").addEventListener("click", function(){
   toast("刘看山：慢慢来，我就在旁边陪你。");
 });
 window.addEventListener("keydown", e=>{
-  if(e.ctrlKey && !e.altKey && !e.shiftKey && e.key>="1" && e.key<="5"){ e.preventDefault(); openPage(Number(e.key)-1); }
+  const map = [0, 1, 5, 2, 3, 4];
+  if(e.ctrlKey && !e.altKey && !e.shiftKey && e.key>="1" && e.key<="6"){ e.preventDefault(); openPage(map[Number(e.key)-1]); }
 });
 
 function refreshConnUI(){
@@ -1783,7 +1824,10 @@ function openDualRoundtable(initialTopic){
 }
 $("btnDualTable").onclick = ()=>openDualRoundtable();
 
-// ===== 漂流信封（AI 语义分析 + 双向换信） =====
+// ===== PAGE 5: 漂流信封（独立页面 · AI 语义分析 + 双向换信） =====
+let envInboxCache = [];
+let envPoolCount = 4;
+
 function getEnvelopeClientId(){
   let cid = "";
   try{
@@ -1796,179 +1840,138 @@ function getEnvelopeClientId(){
   return cid;
 }
 
-function openDriftEnvelope(){
-  const cid = getEnvelopeClientId();
-  let tab = "write"; // "write" | "result" | "inbox"
-  let draftAlias = (state.auth && state.auth.loggedIn && state.auth.user && state.auth.user.name) ? state.auth.user.name : "";
-  let draftContent = "";
-  let latestExchange = null;
-  let inboxList = [];
-  let poolCount = 4;
-  let busy = false;
+function renderEnvelopeCardHtml(env, idx){
+  const p = env.partner;
+  const themesHtml = (env.themes || []).map(t=>`<span class="cloud-pill-tag" style="margin-right:4px">#${esc(t)}</span>`).join("");
+  const partnerBlock = p ? `
+    <div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:#fffdf7;border:1px solid rgba(166,61,51,.26);box-shadow:0 4px 12px rgba(31,41,51,.05)">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <strong style="color:var(--cinnabar);font-size:13.5px">✉️ 拆开交换到的信封 · 来自「${esc(p.alias)}」</strong>
+        <span class="muted" style="font-size:11.5px">${esc(p.at || "")}</span>
+      </div>
+      <div style="font-size:13.5px;line-height:1.78;color:var(--ink);white-space:pre-wrap">${esc(p.content)}</div>
+      ${(p.replies && p.replies.length) ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:4px">${p.replies.map(rp=>`<div style="font-size:12px;color:var(--moss)"><strong>${esc(rp.from)} 回信（${esc(rp.at)}）：</strong>${esc(rp.text)}</div>`).join("")}</div>` : ""}
+      <div class="row" style="margin-top:10px">
+        <input class="input env-reply-in" data-idx="${idx}" style="flex:1" placeholder="给「${esc(p.alias)}」留下一句温柔的回信…"/>
+        <button class="btn sm primary env-reply-btn" data-idx="${idx}" data-target="${esc(p.id)}">寄出回信</button>
+      </div>
+    </div>` : `<div class="muted" style="margin-top:8px">这封信已投入云端漂流瓶池，静待下一位同频有缘人与你双向交换。</div>`;
 
-  async function loadInbox(){
-    if(!state.cloud.cloudMode) return;
-    try{
-      const r = await apiJson("/api/envelopes?clientId=" + encodeURIComponent(cid));
-      if(r.ok){
-        poolCount = r.poolCount || poolCount;
-        inboxList = r.myEnvelopes || [];
-      }
-    }catch(_){}
-  }
-
-  function renderLetterCard(env, showReplyBox){
-    const p = env.partner;
-    const themesHtml = (env.themes || []).map(t=>`<span class="cloud-pill-tag" style="margin-right:4px">#${esc(t)}</span>`).join("");
-    const partnerBlock = p ? `
-      <div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:#fffdf7;border:1px solid rgba(166,61,51,.25);box-shadow:0 4px 12px rgba(31,41,51,.05)">
-        <div class="row" style="justify-content:space-between;margin-bottom:6px">
-          <strong style="color:var(--cinnabar);font-size:13.5px">✉️ 拆开交换到的信封 · 来自「${esc(p.alias)}」</strong>
-          <span class="muted" style="font-size:11.5px">${esc(p.at || "")}</span>
-        </div>
-        <div style="font-size:13.5px;line-height:1.75;color:var(--ink);white-space:pre-wrap">${esc(p.content)}</div>
-        ${(p.replies && p.replies.length) ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:4px">${p.replies.map(rp=>`<div style="font-size:12px;color:var(--moss)"><strong>${esc(rp.from)} 回信（${esc(rp.at)}）：</strong>${esc(rp.text)}</div>`).join("")}</div>` : ""}
-        ${showReplyBox ? `<div class="row" style="margin-top:10px"><input class="input" id="envReplyInput" style="flex:1" placeholder="给「${esc(p.alias)}」留下一句温柔的回信…"/><button class="btn sm primary" id="btnEnvReply" data-target="${esc(p.id)}">寄出回信</button></div>` : ""}
-      </div>` : `<div class="muted" style="margin-top:8px">这封信已投入云端漂流瓶池，静待下一位同频有缘人与你交换。</div>`;
-
-    return `
-      <div style="padding:11px 13px;border-radius:11px;background:var(--surface);border:1px solid var(--line)">
-        <div class="row" style="justify-content:space-between;margin-bottom:5px">
-          <span style="font-size:12.5px;font-weight:700;color:var(--moss)">AI 心境解析：${esc(env.mood || "夜色心事")}</span>
-          <span class="muted" style="font-size:11.5px">${esc(env.at || "")}</span>
-        </div>
-        <div style="margin-bottom:6px">${themesHtml}</div>
-        <div style="font-size:12.5px;color:var(--ink);padding:7px 10px;border-left:3px solid var(--cinnabar);background:rgba(166,61,51,.05);border-radius:0 8px 8px 0">
-          <strong>看山配对理由：</strong>${esc(env.matchReason || "你们的心境在此刻产生了共鸣。")}
-        </div>
-        ${partnerBlock}
-      </div>`;
-  }
-
-  function renderEnvModal(){
-    const tabBar = `
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <div class="row">
-          <button class="btn sm ${tab==="write"||tab==="result"?"primary":""}" id="envTabWrite">✍️ 投递并换信</button>
-          <button class="btn sm ${tab==="inbox"?"primary":""}" id="envTabInbox">📬 我的信箱（${inboxList.length}）</button>
-        </div>
-        <span class="cloud-pill-tag">漂流池现有 ${poolCount} 封信</span>
-      </div>`;
-
-    let bodyHtml = "";
-    const btns = [];
-
-    if(tab === "write"){
-      bodyHtml = `${tabBar}
-        <div class="muted">写下一段此刻的心事、困惑或感悟封缄投入漂流瓶。AI 会深度阅读信件的情绪与主题，从漂流瓶池中挑出**最同频的有缘人**，让你们双向交换信封。</div>
-        <input class="input" id="envAliasIn" value="${esc(draftAlias)}" placeholder="匿名笔名（选填，例如：南山夜归人）"/>
-        <textarea id="envContentIn" style="height:150px;background:#fffdf7;line-height:1.7" placeholder="写给此刻同样醒着的某位陌生人…（至少 6 个字）">${esc(draftContent)}</textarea>
-        ${busy ? `<div style="display:flex;align-items:center;gap:8px;color:var(--cinnabar);font-size:13px"><span class="typing-dots"><i></i><i></i><i></i></span><span>看山正在细读你的信件，并由 AI 语义分析寻找最合适的换信有缘人…</span></div>` : ""}`;
-      btns.push({
-        text: busy ? "AI 正在为你配对信封…" : "✉️ 封缄投递 · AI 匹配换信",
-        cls: "btn primary",
-        onClick: async ()=>{
-          if(busy) return;
-          draftAlias = ($("envAliasIn") ? $("envAliasIn").value.trim() : draftAlias);
-          draftContent = ($("envContentIn") ? $("envContentIn").value.trim() : draftContent);
-          if(draftContent.length < 6){ toast("信件内容至少写 6 个字，让 AI 能读懂你的心境"); return; }
-          if(CRISIS_RE.test(draftContent)){
-            openModal("心理安全护栏", `<div style="white-space:pre-wrap;line-height:1.7">${esc(CRISIS_REPLY)}</div>`, [{text:"关闭",cls:"btn",onClick:closeModal}]);
-            return;
-          }
-          busy = true; renderEnvModal();
-          try{
-            if(state.cloud.cloudMode){
-              const r = await apiJson("/api/envelopes", "POST", { content: draftContent, alias: draftAlias || "匿名寄信人", clientId: cid });
-              if(r.safety){
-                busy = false;
-                openModal("心理安全护栏", `<div style="white-space:pre-wrap;line-height:1.7">${esc(r.text || CRISIS_REPLY)}</div>`, [{text:"关闭",cls:"btn",onClick:closeModal}]);
-                return;
-              }
-              latestExchange = r.envelope;
-              poolCount = r.poolCount || poolCount;
-              draftContent = "";
-              await loadInbox();
-              tab = "result";
-              toast(r.aiPowered ? "✨ AI 已完成语义分析并为你交换了一封同频信封！" : "✉️ 已为你匹配交换了一封同频漂流信封");
-            }else{
-              latestExchange = {
-                id:"local-1", alias: draftAlias||"匿名寄信人", content: draftContent,
-                mood:"夜色心事与真诚倾诉", themes:["深夜","倾诉","同频"],
-                matchReason:"离线演示：这封信与池中另一位深夜写信人的心境高度同频。",
-                at:"刚刚",
-                partner:{ id:"seed-local", alias:"凌晨两点的茶水间", at:"12/06 23:40", content:"明明今天也没发生什么大事，但躺下之后脑子就是停不下来……只想把这股悬在半空的感觉装进信封里寄出去。", replies:[] }
-              };
-              inboxList.unshift(latestExchange);
-              draftContent = "";
-              tab = "result";
-            }
-          }catch(err){
-            toast("投递失败：" + err.message);
-          }finally{
-            busy = false;
-            renderEnvModal();
-          }
-        }
-      });
-    }else if(tab === "result" && latestExchange){
-      bodyHtml = `${tabBar}
-        <div style="max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px">
-          ${renderLetterCard(latestExchange, true)}
-        </div>`;
-      btns.push({text:"再写一封漂流信",cls:"btn",onClick:()=>{ tab="write"; renderEnvModal(); }});
-    }else{
-      const listHtml = inboxList.length
-        ? inboxList.map(ev=>`
-            <div style="display:flex;flex-direction:column;gap:6px">
-              <div style="font-size:12px;color:var(--muted)">我寄出的信（${esc(ev.alias)} · ${esc(ev.at)}）：「${esc(ev.content.slice(0,48))}${ev.content.length>48?"…":""}」</div>
-              ${renderLetterCard(ev, false)}
-            </div>`).join(`<div style="border-top:1px dashed var(--line);margin:4px 0"></div>`)
-        : `<div class="muted" style="padding:26px 0;text-align:center">信箱还是空的，去写第一封漂流信投入漂流瓶吧。</div>`;
-      bodyHtml = `${tabBar}
-        <div style="max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px">${listHtml}</div>`;
-      btns.push({text:"去写一封新信",cls:"btn primary",onClick:()=>{ tab="write"; renderEnvModal(); }});
-    }
-
-    btns.push({text:"关闭",cls:"btn",onClick:closeModal});
-    openModal("✉️ 漂流信封 · AI 语义配对换信", bodyHtml, btns);
-
-    const tw = $("envTabWrite"), ti = $("envTabInbox");
-    if(tw) tw.onclick = ()=>{ tab = latestExchange ? "result" : "write"; renderEnvModal(); };
-    if(ti) ti.onclick = async ()=>{ tab = "inbox"; await loadInbox(); renderEnvModal(); };
-
-    const rBtn = $("btnEnvReply");
-    if(rBtn){
-      rBtn.onclick = async ()=>{
-        const inp = $("envReplyInput");
-        const txt = inp ? inp.value.trim() : "";
-        if(!txt){ toast("请先写一句回信"); return; }
-        rBtn.disabled = true;
-        try{
-          if(state.cloud.cloudMode){
-            const res = await apiJson(`/api/envelopes/${encodeURIComponent(rBtn.dataset.target)}/reply`, "POST", {
-              text: txt,
-              alias: draftAlias || "收到信的有缘人"
-            });
-            if(res.safety){ toast("已触发心理安全提示"); rBtn.disabled = false; return; }
-            if(latestExchange && latestExchange.partner){
-              latestExchange.partner.replies = res.envelope.replies || [];
-            }
-            await loadInbox();
-          }else if(latestExchange && latestExchange.partner){
-            latestExchange.partner.replies.push({ from: draftAlias || "收到信的有缘人", text: txt, at: "刚刚" });
-          }
-          toast("✉️ 回信已寄出，对方打开信箱就能看到");
-          renderEnvModal();
-        }catch(err){ toast("回信失败：" + err.message); rBtn.disabled = false; }
-      };
-    }
-  }
-
-  renderEnvModal();
-  loadInbox().then(()=>{ if($("envTabInbox")) $("envTabInbox").textContent = `📬 我的信箱（${inboxList.length}）`; });
+  return `
+    <div style="padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12.5px;font-weight:700;color:var(--moss)">AI 心境解析：${esc(env.mood || "夜色心事")}</span>
+        <span class="muted" style="font-size:11.5px">我寄出 · ${esc(env.at || "")}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px">我的来信（${esc(env.alias)}）：「${esc(env.content.slice(0,56))}${env.content.length>56?"…":""}」</div>
+      <div style="margin-bottom:7px">${themesHtml}</div>
+      <div style="font-size:12.5px;color:var(--ink);padding:7px 10px;border-left:3px solid var(--cinnabar);background:rgba(166,61,51,.05);border-radius:0 8px 8px 0">
+        <strong>看山配对理由：</strong>${esc(env.matchReason || "你们的心境在此刻产生了共鸣。")}
+      </div>
+      ${partnerBlock}
+    </div>`;
 }
-$("btnDriftEnvelope").onclick = ()=>openDriftEnvelope();
+
+function renderEnvelopeMailbox(){
+  const badge = $("envPoolBadge");
+  if(badge) badge.textContent = `漂流池现有 ${envPoolCount} 封信`;
+  const box = $("envMailbox");
+  if(!box) return;
+  if(!envInboxCache.length){
+    box.innerHTML = `<div class="muted" style="padding:36px 14px;text-align:center;line-height:1.8"><div style="font-size:28px;margin-bottom:6px">✉️</div><div>在左侧写下你的第一封漂流信投入漂流瓶，</div><div>AI 会立刻为你分析心境，并交换一封最同频陌生人的来信。</div></div>`;
+    return;
+  }
+  box.innerHTML = envInboxCache.map((ev, i) => renderEnvelopeCardHtml(ev, i)).join("");
+  box.querySelectorAll(".env-reply-btn").forEach(btn=>{
+    btn.onclick = async ()=>{
+      const i = Number(btn.dataset.idx);
+      const inp = box.querySelector(`.env-reply-in[data-idx="${i}"]`);
+      const txt = inp ? inp.value.trim() : "";
+      if(!txt){ toast("请先写一句回信"); return; }
+      btn.disabled = true;
+      const myAlias = ($("envPageAlias") && $("envPageAlias").value.trim()) || (state.auth && state.auth.loggedIn && state.auth.user && state.auth.user.fullname) || "收到信的有缘人";
+      try{
+        if(state.cloud.cloudMode){
+          const res = await apiJson(`/api/envelopes/${encodeURIComponent(btn.dataset.target)}/reply`, "POST", { text: txt, alias: myAlias });
+          if(res.safety){ toast("已触发心理安全提示"); btn.disabled = false; return; }
+          await refreshEnvelopePage();
+        }else if(envInboxCache[i] && envInboxCache[i].partner){
+          envInboxCache[i].partner.replies.push({ from: myAlias, text: txt, at: "刚刚" });
+          renderEnvelopeMailbox();
+        }
+        toast("✉️ 回信已寄出，对方打开信箱就能看到");
+      }catch(err){ toast("回信失败：" + err.message); btn.disabled = false; }
+    };
+  });
+}
+
+async function refreshEnvelopePage(){
+  const aliasEl = $("envPageAlias");
+  if(aliasEl && !aliasEl.value && state.auth && state.auth.loggedIn && state.auth.user && state.auth.user.fullname){
+    aliasEl.value = state.auth.user.fullname;
+  }
+  if(!state.cloud.cloudMode){ renderEnvelopeMailbox(); return; }
+  try{
+    const r = await apiJson("/api/envelopes?clientId=" + encodeURIComponent(getEnvelopeClientId()));
+    if(r.ok){
+      envPoolCount = r.poolCount || envPoolCount;
+      envInboxCache = r.myEnvelopes || [];
+      renderEnvelopeMailbox();
+    }
+  }catch(_){ renderEnvelopeMailbox(); }
+}
+
+document.querySelectorAll("#envChips [data-envchip]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const el = $("envPageContent");
+    if(el){ el.value = btn.dataset.envchip; el.focus(); }
+  });
+});
+
+$("btnEnvRefresh").onclick = ()=>refreshEnvelopePage();
+$("btnEnvSend").onclick = async ()=>{
+  const alias = ($("envPageAlias").value || "").trim() || "匿名寄信人";
+  const content = ($("envPageContent").value || "").trim();
+  if(content.length < 6){ toast("信件内容至少写 6 个字，让 AI 能读懂你的心境"); return; }
+  if(CRISIS_RE.test(content)){
+    openModal("心理安全护栏", `<div style="white-space:pre-wrap;line-height:1.7">${esc(CRISIS_REPLY)}</div>`, [{text:"关闭",cls:"btn",onClick:closeModal}]);
+    return;
+  }
+  const btn = $("btnEnvSend");
+  const st = $("envSendStatus");
+  btn.disabled = true;
+  if(st) st.textContent = "看山正在细读你的来信，并由 AI 寻找最同频的有缘人…";
+  try{
+    if(state.cloud.cloudMode){
+      const r = await apiJson("/api/envelopes", "POST", { content, alias, clientId: getEnvelopeClientId() });
+      if(r.safety){
+        openModal("心理安全护栏", `<div style="white-space:pre-wrap;line-height:1.7">${esc(r.text || CRISIS_REPLY)}</div>`, [{text:"关闭",cls:"btn",onClick:closeModal}]);
+        return;
+      }
+      $("envPageContent").value = "";
+      envPoolCount = r.poolCount || envPoolCount;
+      await refreshEnvelopePage();
+      toast(r.aiPowered ? "✨ AI 已完成语义分析，为你交换了一封同频漂流信封！" : "✉️ 已为你匹配交换了一封同频漂流信封");
+      if(st) st.textContent = "已封缄投递并完成换信，右侧可拆信与回信";
+    }else{
+      envInboxCache.unshift({
+        id: "local-" + Date.now(), alias, content,
+        mood: "夜色心事与真诚倾诉", themes: ["深夜","倾诉","同频"],
+        matchReason: "离线演示：这封信与漂流池中另一位深夜写信人的心境高度同频。",
+        at: "刚刚",
+        partner: { id:"seed-local", alias:"凌晨两点的茶水间", at:"12/06 23:40", content:"明明今天也没发生什么大事，但躺下之后脑子就是停不下来……只想把这股悬在半空的感觉装进信封里寄出去。", replies:[] }
+      });
+      $("envPageContent").value = "";
+      renderEnvelopeMailbox();
+      if(st) st.textContent = "已交换一封漂流信封";
+    }
+  }catch(err){
+    toast("投递失败：" + err.message);
+    if(st) st.textContent = "投递失败：" + err.message;
+  }finally{
+    btn.disabled = false;
+  }
+};
 
 // ===================== PAGE 2: Idea 开源社区（创意版 GitHub） =====================
 function nextVer(v){ const p=String(v||"v1.0").replace(/^v/i,"").split("."); return "v"+(Number(p[0])||1)+"."+((Number(p[1])||0)+1); }
@@ -3357,8 +3360,8 @@ function initWorld3D(){
       }else{
         promptEl.classList.remove("show");
       }
-      dockEl.querySelectorAll(".k3d-dock-btn").forEach((b,i)=>{
-        b.classList.toggle("near", !!st && st.idx===i);
+      dockEl.querySelectorAll(".k3d-dock-btn").forEach(b=>{
+        b.classList.toggle("near", !!st && Number(b.dataset.st)===st.idx);
       });
     },
     onModeChange: night => {
@@ -3373,11 +3376,13 @@ function initWorld3D(){
     return;
   }
 
-  // Build bottom quick-walk dock
-  world3dApi.STATIONS.forEach(st => {
+  // Build bottom quick-walk dock (place 漂流信封 right beside 深夜圆桌!)
+  const dockOrder = [0, 1, 5, 2, 3, 4];
+  dockOrder.map(i => world3dApi.STATIONS[i]).filter(Boolean).forEach(st => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "k3d-dock-btn";
+    b.dataset.st = String(st.idx);
     b.innerHTML = `<span class="k3d-dot" style="background:${st.hex}"></span>${st.name}`;
     b.onclick = () => world3dApi.walkToStation(st.idx, true);
     dockEl.appendChild(b);
