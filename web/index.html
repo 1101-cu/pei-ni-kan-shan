@@ -89,6 +89,15 @@ textarea{resize:none;line-height:1.65}
 .zh-avatar{width:19px;height:19px;border-radius:50%;object-fit:cover;border:1px solid rgba(46,100,96,.25);flex-shrink:0}
 .zh-profile-card{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .zh-profile-card img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--moss)}
+.quick-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.quick-chip{padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--rail-text);font-size:12px;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick-chip:hover{background:#EAF4F0;border-color:var(--moss);color:var(--bright);transform:translateY(-1px)}
+.rt-caret{display:inline-block;width:2px;height:1em;background:var(--moss);margin-left:2px;vertical-align:-2px;animation:rtBlink .75s steps(1) infinite}
+@keyframes rtBlink{50%{opacity:0}}
+.review-empty{display:flex;flex-direction:column;gap:8px;padding:6px 2px;color:var(--rail-text);font-size:13px;line-height:1.65}
+.review-empty-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px;margin-top:4px}
+.review-empty-pill{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;line-height:1.45}
+.review-empty-pill strong{color:var(--moss)}
 /* Roundtable */
 .chat-msg{margin-bottom:12px;line-height:1.65}
 .chat-msg .who{font-weight:700;margin-right:4px}
@@ -329,6 +338,7 @@ textarea{resize:none;line-height:1.65}
 /* ===== 3D Mountain Sanctuary Overlay & HUD ===== */
 .world3d{position:fixed;inset:0;z-index:500;background:#E6F0EC;overflow:hidden;opacity:1;transform:scale(1);transition:opacity .38s var(--ease-out-expo),transform .42s var(--ease-out-expo)}
 .world3d.hidden{opacity:0;pointer-events:none;transform:scale(1.03)}
+.world3d.hidden,.world3d.hidden *{pointer-events:none !important}
 .world3d-canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none}
 .world3d-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
 
@@ -422,7 +432,7 @@ textarea{resize:none;line-height:1.65}
       <img id="k3dBrandAvatar" alt="刘看山" />
       <div>
         <div class="k3d-brand-title">陪你看山 · 五峰小岛</div>
-        <div class="k3d-brand-sub">上帝视角 · 点地面漫步 · 点建筑直达</div>
+        <div class="k3d-brand-sub" id="k3dBrandSub">上帝视角 · 点地面漫步 · 点建筑直达</div>
       </div>
     </div>
     <div class="k3d-actions">
@@ -501,13 +511,13 @@ textarea{resize:none;line-height:1.65}
           <div class="card col">
             <div class="row" style="justify-content:space-between">
               <h2 class="sec-title">你的草稿</h2>
-              <span class="muted" id="draftMeta">152 字 · 已自动载入实习示例</span>
+              <span class="muted" id="draftMeta">0 字 · 写下草稿后点击「送去围读」</span>
             </div>
-            <textarea id="draftInput" style="flex:1;min-height:150px"></textarea>
+            <textarea id="draftInput" style="flex:1;min-height:150px" placeholder="写下你准备发到知乎的回答、想法或文章草稿（知乎登录后也可点下方「📥 我的知乎创作」一键导入），交给五座看山先围读把关…"></textarea>
             <div class="row">
               <button class="btn primary" id="btnReview">送去围读</button>
               <button class="btn" id="btnMyZhihuDraft" style="display:none">📥 我的知乎创作</button>
-              <button class="btn" id="btnReviewSample">重置示例</button>
+              <button class="btn" id="btnClearDraft">清空草稿</button>
               <span class="muted" id="reviewStatus"></span>
             </div>
             <div class="row">
@@ -565,6 +575,12 @@ textarea{resize:none;line-height:1.65}
           </div>
           <div class="muted" id="rtSubtitle">角色卡红线已注入：温柔山不敷衍夸奖、考据山对事不对人、逻辑傲娇拆漏洞必给改法。</div>
           <div class="white-box" id="rtTranscript" style="flex:1;min-height:200px"></div>
+          <div class="quick-chips" id="rtChips">
+            <span class="muted" style="font-size:11.5px">一键开聊：</span>
+            <button type="button" class="quick-chip" data-rtchip="实习每天都在整理表格，感觉学不到东西，有点怀疑自己">实习每天打杂，有点怀疑自己</button>
+            <button type="button" class="quick-chip" data-rtchip="想在知乎写一篇长回答，但总怕发出去被评论区阴阳抬杠">发帖前总怕被评论区抬杠</button>
+            <button type="button" class="quick-chip" data-rtchip="凌晨睡不着，事情堆成一团，帮我拆一个明天五分钟就能做的小动作">凌晨睡不着，拆个5分钟动作</button>
+          </div>
           <div class="row">
             <input class="input" id="rtInput" style="flex:1" placeholder="说一句今晚卡住你的事…（按 Enter 发送）" />
             <button class="btn primary" id="btnRtSend">说一句</button>
@@ -735,26 +751,31 @@ textarea{resize:none;line-height:1.65}
           </div>
           <div class="tab-pane" id="dpane-live">
             <div class="split-38">
-              <div class="card col">
-                <h2 class="sec-title">你想完成什么？</h2>
-                <div class="muted">写下任务、交付格式或从 Idea / 围读一键带入，由多个不同模型分岗位接力完成。</div>
-                <textarea id="liveTask" style="flex:1;min-height:110px" placeholder="例如：为「入职前试过一天」写一张给应届生的体验邀请卡，含标题、具体试做任务、体验时长和一道复盘问题…"></textarea>
-                <div class="white-box" style="padding:10px 12px;flex:0 0 auto;overflow:visible">
-                  <div class="row" style="justify-content:space-between;margin-bottom:6px">
-                    <strong style="font-size:12.5px;color:var(--bright)" id="livePoolSummary">当前协作分工（3 个不同模型协同）</strong>
+              <div class="card col" style="gap:8px;overflow-y:auto">
+                <div class="row" style="justify-content:space-between">
+                  <h2 class="sec-title">你想完成什么？</h2>
+                  <button class="btn sm" id="btnLiveSample" style="padding:3px 9px;font-size:11.5px">填入示例</button>
+                </div>
+                <div class="quick-chips" id="liveChips">
+                  <button type="button" class="quick-chip" data-lchip="为「入职前试过一天」写一张给应届生的体验邀请卡，含标题、具体试做任务、体验时长和一道复盘问题，不超过 180 字。">✨ 应届生试映间邀请卡</button>
+                  <button type="button" class="quick-chip" data-lchip="围绕「AI 时代普通人为什么需要开源创意社区」起草一段 250 字知乎回答提纲，并补全一条可能被反驳的边界条件。">📝 知乎高赞回答提纲</button>
+                </div>
+                <textarea id="liveTask" style="flex:0 1 92px;min-height:76px" placeholder="写下任务、交付格式或从 Idea / 围读一键带入，由多个不同模型分岗位接力完成…"></textarea>
+                <div class="white-box" style="padding:8px 10px;flex:0 0 auto;overflow:visible">
+                  <div class="row" style="justify-content:space-between;margin-bottom:6px;gap:4px">
+                    <strong style="font-size:12px;color:var(--bright)" id="livePoolSummary">当前协作分工（3 个不同模型协同）</strong>
                     <div class="row" style="gap:4px">
-                      <button class="btn sm" id="btnAddPoolModel" style="padding:3px 8px;font-size:11.5px">+ 添加模型</button>
-                      <button class="btn sm" id="btnProbeModels" style="padding:3px 8px;font-size:11.5px">探测接口</button>
-                      <button class="btn sm" id="btnManagePool" style="padding:3px 8px;font-size:11.5px">管理池</button>
+                      <button class="btn sm" id="btnAddPoolModel" style="padding:2px 7px;font-size:11px">+ 添加</button>
+                      <button class="btn sm" id="btnProbeModels" style="padding:2px 7px;font-size:11px">探测</button>
+                      <button class="btn sm" id="btnManagePool" style="padding:2px 7px;font-size:11px">管理</button>
                     </div>
                   </div>
                   <div id="liveRoleAssigns" class="col" style="gap:6px"></div>
                 </div>
-                <div class="row">
-                  <button class="btn primary" id="btnLiveRun">提交多模型协作</button>
-                  <button class="btn" id="btnLiveSample">填入示例</button>
+                <div class="row" style="margin-top:2px">
+                  <button class="btn primary" id="btnLiveRun" style="flex:1">▶ 一键启动多模型接力交付</button>
                 </div>
-                <div class="muted" id="liveStatus">支持同接口多模型与跨厂商混搭（如 DeepSeek + 通义千问 + Kimi + 本机 Ollama）；未填 Key 时也可演示多模型分工接力。</div>
+                <div class="muted" id="liveStatus" style="font-size:11.5px">支持同接口多模型与跨厂商混搭；已直连云端免 Key 多模型协作池。</div>
               </div>
               <div class="col">
                 <div class="row">
@@ -821,7 +842,6 @@ const ROLES = [
   { name:"大鹏", job:"行动", greeting:"走，捡最想说的一件。", reply:"走。从现在五分钟能做的一小步开始。", persona:"户外向导，阳光坦荡不废话，直接指重点并给五分钟能试的小动作。" }
 ];
 
-const SAMPLE_DRAFT = "找实习时，我认为所有人都应该优先考虑名气大的公司。实习次数越多，就越容易进大厂，这显然适用于所有岗位。\n我第一次实习选了熟悉的公司名。入职后才发现，我想学的是用户研究，日常工作却主要是整理表格。那次以后，我开始在面试时追问上周实际做了什么。\n所以我建议大家先问一句：这个岗位每周最常做的三件事是什么？";
 
 const CRISIS_RE = /(不想活|活不下去|自杀|轻生|跳楼|割腕|吞药|结束生命|了结自己|伤害自己|真想死|我想死|想去死)/i;
 const CRISIS_REPLY = "我注意到你现在正经历非常艰难的时刻。作为 AI，我先退出角色陪伴——我不能提供专业诊断或治疗，但真心希望你能立刻联系身边的亲友、信任的人或正规医疗与专业心理支持机构。\n\n如此刻处于紧急危险中，请立即拨打 110 或 120 寻求现场帮助。";
@@ -1194,9 +1214,34 @@ function localReview(draft){
   }
   return {
     reviews, edits, focus:abs||first,
-    query: draft===SAMPLE_DRAFT ? "实习 岗位匹配 公司名气 面试" : first.slice(0,22),
+    query: first.slice(0,22),
     risk: abs?"偏高（含绝对化表述）":"可控", hook: first.length<=40?"较直接":"偏长，可前置场景", warmth: ex?"有真实体感":"偏抽象，可补经历"
   };
+}
+
+function renderReviewEmptyState(){
+  state.currentEdits = [];
+  $("draftMeta").textContent = ($("draftInput").value.trim().length || 0) + " 字 · 写下草稿后点击「送去围读」";
+  $("reviewMetrics").textContent = "等待草稿输入 · 送去围读后自动评估击穿风险 / 记忆点 / 表达温度";
+  $("reviewStatus").textContent = "";
+  $("feedbackBox").innerHTML = `
+    <div class="review-empty">
+      <div>写下你准备发到知乎的回答、想法或文章草稿，点击左侧 <strong>「送去围读」</strong>，五座看山将逐句为你把关，并实时对照知乎站内高赞讨论：</div>
+      <div class="review-empty-grid">
+        <div class="review-empty-pill"><strong>温 · 温柔</strong><br/>听清情绪与读者进入感</div>
+        <div class="review-empty-pill"><strong>陈 · 考据</strong><br/>挑出绝对化结论与证据边界</div>
+        <div class="review-empty-pill"><strong>阿柚 · 傲娇</strong><br/>拆开冗长句并给直接改法</div>
+        <div class="review-empty-pill"><strong>小满 · 亲历</strong><br/>追问具体体感与真实细节</div>
+        <div class="review-empty-pill"><strong>大鹏 · 行动</strong><br/>落到 5 分钟可执行动作</div>
+      </div>
+    </div>`;
+  const sel = $("editSelect");
+  sel.innerHTML = "<option value=''>围读后自动生成改写建议</option>";
+  $("btnLocate").disabled = $("btnApply").disabled = true;
+  $("editPreview").innerHTML = "<span class='muted'>提交草稿围读后，可在此定位原句、一键应用改写并随时撤销对照。</span>";
+  $("zhihuQuery").value = "";
+  $("zhihuFocus").textContent = "对照站内真实问答与反方观点";
+  $("zhihuLinks").innerHTML = "<div class='muted' style='line-height:1.6'>送去围读后会自动提取关键词，通过知乎开放平台实时召回高赞回答与反方观点；你也可以直接在上方输入关键词点击「站内查找」。</div>";
 }
 
 function renderReviewResult(res){
@@ -1228,7 +1273,7 @@ function renderReviewResult(res){
   res.edits.forEach((e,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=e.original.slice(0,26)+(e.original.length>26?"…":""); sel.appendChild(o); });
   updateEditPreview();
   $("zhihuQuery").value = res.query || "";
-  renderZhihuLinks(res.query || "实习 岗位匹配");
+  if(res.query) renderZhihuLinks(res.query);
 }
 
 function updateEditPreview(){
@@ -1249,7 +1294,12 @@ function locateTextInDraft(needle){
 }
 
 function renderZhihuCards(items, q){
-  const clean = (q||"").trim() || "实习 岗位匹配 面试";
+  const clean = (q||"").trim();
+  if(!clean){
+    $("zhihuFocus").textContent = "对照站内真实问答与反方观点";
+    $("zhihuLinks").innerHTML = "<div class='muted' style='line-height:1.6'>输入关键词点击「站内查找」，或先送去围读自动提取讨论词。</div>";
+    return;
+  }
   const url1 = "https://www.zhihu.com/search?type=content&q=" + encodeURIComponent(clean);
   if(Array.isArray(items) && items.length){
     $("zhihuFocus").innerHTML = `<span class="cloud-pill-tag">● 知乎开放平台实时召回 ${items.length} 条</span>`;
@@ -1262,19 +1312,15 @@ function renderZhihuCards(items, q){
     return;
   }
   $("zhihuFocus").textContent = "对照站内真实问答与反方观点";
-  let html = `<a class="zhihu-link" target="_blank" rel="noopener" href="${url1}">🔍 在知乎搜索「${esc(clean.slice(0,26))}」实时问答 →</a><div class="muted" style="margin-bottom:6px">新标签页直达知乎站内搜索，对照真实高赞回答与反方观点。</div>`;
-  if(clean.includes("实习")){
-    const url2 = "https://www.zhihu.com/search?type=content&q=" + encodeURIComponent("第一份实习 大厂名气 岗位工作内容");
-    html += `<a class="zhihu-link" target="_blank" rel="noopener" href="${url2}">知乎热议：第一次找实习，大厂名气和岗位内容哪个更重要？ →</a>`;
-  }
-  $("zhihuLinks").innerHTML = html;
+  $("zhihuLinks").innerHTML = `<a class="zhihu-link" target="_blank" rel="noopener" href="${url1}">🔍 在知乎搜索「${esc(clean.slice(0,26))}」实时问答 →</a><div class="muted" style="margin-bottom:6px">新标签页直达知乎站内搜索，对照真实高赞回答与反方观点。</div>`;
 }
 async function renderZhihuLinks(q, preloadedItems){
   if(Array.isArray(preloadedItems) && preloadedItems.length){
     renderZhihuCards(preloadedItems, q);
     return;
   }
-  const clean = (q||"").trim() || "实习 岗位匹配 面试";
+  const clean = (q||"").trim();
+  if(!clean){ renderZhihuCards([], ""); return; }
   renderZhihuCards([], clean);
   if(state.cloud.hasZhihuApi){
     $("zhihuFocus").textContent = "正在拉取知乎站内真实问答…";
@@ -1317,10 +1363,17 @@ $("btnDiff").onclick = ()=>{
     `<div class="split-50"><div><div class="muted" style="margin-bottom:4px">应用前</div><div class="white-box" style="white-space:pre-wrap;background:#FFF7F4">${esc(h.before)}</div></div><div><div class="muted" style="margin-bottom:4px">应用后</div><div class="white-box" style="white-space:pre-wrap;background:#F1F9F5">${esc(h.after)}</div></div></div>`,
     [{text:"恢复应用前",cls:"btn",onClick:()=>{ $("draftInput").value=h.before; closeModal(); toast("已恢复旧版本"); }},{text:"关闭",cls:"btn primary",onClick:closeModal}]);
 };
-$("btnReviewSample").onclick = ()=>{
-  $("draftInput").value = SAMPLE_DRAFT;
-  $("draftMeta").textContent = SAMPLE_DRAFT.length + " 字 · 示例已载入";
-  renderReviewResult(localReview(SAMPLE_DRAFT));
+$("draftInput").addEventListener("input", ()=>{
+  const len = $("draftInput").value.trim().length;
+  $("draftMeta").textContent = len ? `${len} 字` : "0 字 · 写下草稿后点击「送去围读」";
+});
+$("btnClearDraft").onclick = ()=>{
+  $("draftInput").value = "";
+  state.beforeApply = state.afterApply = null;
+  $("btnUndo").disabled = true;
+  renderReviewEmptyState();
+  $("draftInput").focus();
+  toast("已清空草稿");
 };
 $("btnReview").onclick = async ()=>{
   const draft = $("draftInput").value.trim();
@@ -1380,7 +1433,40 @@ function appendChat(who, body, cls){
   d.innerHTML = `<span class="who">${esc(who)}</span><span>${esc(body).replace(/\n/g,"<br/>")}</span>`;
   box.appendChild(d); box.scrollTop = box.scrollHeight;
 }
+let rtTypeTimer = null;
+function stopRtTypewriter(){
+  if(rtTypeTimer){ clearTimeout(rtTypeTimer); rtTypeTimer = null; }
+  document.querySelectorAll("#rtTranscript .rt-caret").forEach(c=>c.remove());
+}
+function appendChatTypewriter(who, body, cls){
+  stopRtTypewriter();
+  const box = $("rtTranscript");
+  const d = document.createElement("div"); d.className = "chat-msg " + cls;
+  const wEl = document.createElement("span"); wEl.className = "who"; wEl.textContent = who;
+  const tEl = document.createElement("span");
+  const caret = document.createElement("span"); caret.className = "rt-caret";
+  d.append(wEl, tEl, caret);
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+  const chars = Array.from(String(body || ""));
+  let i = 0;
+  function step(){
+    const chunk = chars.slice(i, i + 2).join("");
+    i += 2;
+    tEl.innerHTML = esc(chars.slice(0, i).join("")).replace(/\n/g, "<br/>");
+    box.scrollTop = box.scrollHeight;
+    if(i < chars.length){
+      const pause = /[。！？!?…\n]/.test(chunk.slice(-1)) ? 95 : 22;
+      rtTypeTimer = setTimeout(step, pause);
+    }else{
+      caret.remove();
+      rtTypeTimer = null;
+    }
+  }
+  if(!chars.length){ caret.remove(); return; }
+  step();
+}
 function resetRoundtable(){
+  stopRtTypewriter();
   const role = ROLES[Number($("rtRole").value)||0];
   state.rtTurns = 0; $("rtTranscript").innerHTML = "";
   appendChat(role.name + "：", role.greeting, "ai");
@@ -1388,6 +1474,13 @@ function resetRoundtable(){
 $("rtRole").onchange = resetRoundtable;
 $("btnRtReset").onclick = resetRoundtable;
 $("btnRtCopy").onclick = ()=>{ navigator.clipboard && navigator.clipboard.writeText($("rtTranscript").innerText); toast("已复制圆桌对话纪要"); };
+document.querySelectorAll("#rtChips [data-rtchip]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    if($("btnRtSend").disabled) return;
+    $("rtInput").value = btn.dataset.rtchip;
+    $("btnRtSend").click();
+  });
+});
 function appendTyping(who){
   const box = $("rtTranscript");
   const d = document.createElement("div"); d.className = "chat-msg ai typing";
@@ -1398,6 +1491,7 @@ function appendTyping(who){
 $("btnRtSend").onclick = async ()=>{
   const text = $("rtInput").value.trim(); if(!text) return;
   $("rtInput").value = "";
+  stopRtTypewriter();
   const role = ROLES[Number($("rtRole").value)||0];
   appendChat("你：", text, "me");
   if(CRISIS_RE.test(text)){
@@ -1411,15 +1505,15 @@ $("btnRtSend").onclick = async ()=>{
     try{
       const reply = await callLLM(`你是《陪你看山》的「${role.name}·${role.job}」。${role.persona} 用中文1-3句自然回应，不敷衍夸奖。`, text, 260);
       typingEl.remove();
-      appendChat(role.name + "：", reply, "ai");
+      appendChatTypewriter(role.name + "：", reply, "ai");
     }catch(_){
       typingEl.remove();
-      appendChat(role.name + "：", localRtReply(role, text, state.rtTurns), "ai");
+      appendChatTypewriter(role.name + "：", localRtReply(role, text, state.rtTurns), "ai");
     }finally{ $("btnRtSend").disabled = false; }
   }else{
     await new Promise(r=>setTimeout(r, 380));
     typingEl.remove();
-    appendChat(role.name + "：", localRtReply(role, text, state.rtTurns), "ai");
+    appendChatTypewriter(role.name + "：", localRtReply(role, text, state.rtTurns), "ai");
     $("btnRtSend").disabled = false;
   }
 };
@@ -2186,16 +2280,20 @@ function renderLivePool(){
     if(!cur){ cur = state.modelPool[0]; state.roleAssign[r.key] = cur.id; }
     chosenIds.add(cur.modelId + "@" + (cur.usePrimary ? "primary" : cur.baseUrl));
     const row = document.createElement("div");
-    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px";
+    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px";
     const lbl = document.createElement("span");
-    lbl.innerHTML = `<strong>${esc(r.title)}</strong> <span class="muted">(${esc(r.desc)})</span>`;
+    lbl.style.cssText = "white-space:nowrap;flex-shrink:0";
+    lbl.title = r.desc;
+    lbl.innerHTML = `<strong>${esc(r.title)}</strong>`;
     const sel = document.createElement("select");
-    sel.style.cssText = "padding:3px 8px;font-size:12px;max-width:56%";
+    sel.style.cssText = "padding:3px 7px;font-size:12px;flex:1;min-width:0;max-width:64%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
     state.modelPool.forEach(pm=>{
       const o = document.createElement("option");
       o.value = pm.id;
-      const src = pm.cloudSlot ? "云端免Key" : (pm.usePrimary ? "主连接" : (()=>{ try{ return new URL(pm.baseUrl).host; }catch(_){ return "自定义"; } })());
-      o.textContent = `${pm.name} [${pm.specialty}] · ${src}`;
+      const cleanName = String(pm.name || pm.modelId).replace(/^云端\s*/, "");
+      const specShort = pm.specialty ? pm.specialty.slice(0, 4) : "";
+      const tag = pm.cloudSlot ? "免Key" : (pm.usePrimary ? "主连" : "自定义");
+      o.textContent = `${cleanName}${specShort ? " · " + specShort : ""} (${tag})`;
       if(pm.id === cur.id) o.selected = true;
       sel.appendChild(o);
     });
@@ -2324,6 +2422,13 @@ $("btnProbeModels").onclick = async ()=>{
   }finally{ $("btnProbeModels").disabled = false; }
 };
 
+document.querySelectorAll("#liveChips [data-lchip]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    $("liveTask").value = btn.dataset.lchip;
+    $("liveTask").focus();
+    toast("已填入示例任务，点下方按钮即可三模型接力！");
+  });
+});
 $("btnLiveSample").onclick = ()=>{ $("liveTask").value = "为「入职前试过一天」写一张给应届生的体验邀请卡。包含标题、一个具体的试做任务、体验时长和一道复盘问题，正文不超过 180 字。"; };
 $("btnLiveRun").onclick = async ()=>{
   const q = $("liveTask").value.trim(); if(!q){ toast("请先填写任务"); return; }
@@ -2421,8 +2526,8 @@ $("btnConn").onclick = ()=>{
     });
   });
   SIM_SCENARIOS.forEach((s,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=s.title; $("simScenario").appendChild(o); });
-  $("draftInput").value = SAMPLE_DRAFT;
-  renderReviewResult(localReview(SAMPLE_DRAFT));
+  $("draftInput").value = "";
+  renderReviewEmptyState();
   resetRoundtable();
   renderRepoList();
   setPetRole(state.petRole);
@@ -2612,7 +2717,9 @@ async function detectCloudBackend(){
     state.auth = { enabled: !!cfg.hasZhihuOAuth, loggedIn: !!cfg.loggedIn, user: cfg.user || null };
     refreshConnUI();
     renderZhihuAuthUI();
+    update3DIslandStatus();
     handleOAuthQueryHint();
+    setTimeout(greetOn3DIsland, 450);
 
     // Hydrate zero-config Cloud Multi-Model Pool when user hasn't set custom keys
     if(cfg.hasCloudAI && Array.isArray(cfg.models) && cfg.models.length && !hasOwnConnCreds(state.conn)){
@@ -2643,11 +2750,31 @@ async function detectCloudBackend(){
       }
     }catch(_){}
 
-    // Pre-fetch real Zhihu Q&A cards for the opening sample draft!
-    if(cfg.hasZhihuApi){
-      renderZhihuLinks($("zhihuQuery").value || "实习 岗位匹配 公司名气 面试");
+    // Keep Review Zhihu panel clean until user enters a query or runs Review
+    if(cfg.hasZhihuApi && $("zhihuQuery").value.trim()){
+      renderZhihuLinks($("zhihuQuery").value.trim());
     }
   }catch(_){}
+}
+
+function update3DIslandStatus(){
+  const sub = $("k3dBrandSub");
+  if(!sub || !state.cloud.cloudMode) return;
+  const st = state.cloud.stats || {};
+  const parts = [];
+  if(st.visits) parts.push(`${st.visits} 次登岛`);
+  parts.push(`${st.repos || state.repos.length} 个云端创意`);
+  if(st.rooms) parts.push(`${st.rooms} 桌深夜圆桌`);
+  sub.textContent = "山谷实况 · " + parts.join(" · ");
+}
+
+function greetOn3DIsland(){
+  if(!world3dApi || $("world3d").classList.contains("hidden")) return;
+  if(state.auth.loggedIn && state.auth.user && state.auth.user.fullname){
+    world3dApi.say(`${state.auth.user.fullname}，欢迎回岛！想去青绿书阁还是月下圆亭坐坐？`, 4600);
+  }else if(state.cloud.hasCloudAI){
+    world3dApi.say("欢迎登岛！云端真 AI 与知乎实时接口已就绪，点建筑即可体验。", 4200);
+  }
 }
 
 // ===================== 3D MOUNTAIN SANCTUARY GLUE =====================
@@ -2656,6 +2783,8 @@ function show3DWorld(){
   if(!world3dApi) return;
   $("world3d").classList.remove("hidden");
   world3dApi.resume();
+  update3DIslandStatus();
+  setTimeout(greetOn3DIsland, 350);
 }
 function hide3DWorld(){
   $("world3d").classList.add("hidden");

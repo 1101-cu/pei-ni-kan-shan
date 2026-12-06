@@ -696,7 +696,12 @@ const server = http.createServer(async (req, res) => {
         hasZhida,
         primaryLabel: hasDeepSeek ? CFG.llmModelChat : (hasZhida ? "知乎直答 Zhida" : "本机演示"),
         models,
-        stats: { repos: store.repos.length, rooms: Object.keys(store.dualRooms).length }
+        stats: {
+          repos: store.repos.length,
+          rooms: Object.keys(store.dualRooms).length,
+          visits: store.visits || 0,
+          oauthLogins: store.oauthLogins || 0
+        }
       });
     }
 
