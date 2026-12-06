@@ -14,7 +14,7 @@
   --font-serif:"Songti SC","Noto Serif SC","SimSun",Georgia,serif;
   --font-sans:"PingFang SC","Microsoft YaHei UI","Noto Sans SC",system-ui,-apple-system,sans-serif;
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(46,100,96,.22) transparent}
 html,body{margin:0;padding:0;height:100%;background:var(--paper);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:1.6}
 button,input,select,textarea{font-family:inherit;font-size:14px}
 .app{display:grid;grid-template-columns:228px 1fr;height:100vh;overflow:hidden}
@@ -33,15 +33,18 @@ button,input,select,textarea{font-family:inherit;font-size:14px}
 .rail-footer{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:8px}
 .conn-pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--moss)}
 .conn-pill.offline{color:var(--muted)}
-.rail-badge{background:var(--white);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--rail-text);line-height:1.5}
+.rail-download{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--white);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;color:var(--rail-text);text-decoration:none;font-weight:600;transition:border-color .16s,color .16s,background .16s,transform .16s}
+.rail-download:hover{border-color:var(--moss);color:var(--bright);background:#F5FAF8;transform:translateY(-1px)}
+.rail-dl-tag{font-size:11px;color:var(--moss);background:#E4F2EC;padding:1px 6px;border-radius:99px;font-weight:700;white-space:nowrap}
 /* Main Stage */
 .main{display:flex;flex-direction:column;height:100vh;overflow:hidden;padding:16px 24px 18px}
 .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
 .page-title{font-family:var(--font-serif);font-size:28px;font-weight:700;color:var(--ink);margin:0;line-height:1.2}
 .page-desc{font-size:13px;color:var(--muted);margin-top:3px}
-.top-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.workflow{font-size:12px;color:var(--moss);margin-bottom:10px;letter-spacing:.03em;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.workflow span.step-tag{padding:2px 7px;border-radius:99px;background:var(--rail-hover)}
+.top-actions{display:flex;gap:7px;flex-wrap:nowrap;align-items:center;flex-shrink:0}
+.btn.icon-only{padding:7px 10px;min-width:34px;justify-content:center}
+.workflow{font-size:11.5px;color:var(--muted);margin-bottom:8px;letter-spacing:.02em;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.workflow span.step-tag{padding:2px 7px;border-radius:99px;background:transparent;color:var(--muted)}
 .stage{position:relative;flex:1;min-height:0;background:linear-gradient(180deg,#FDFCF9 0%,#EEF5F2 100%);border:1px solid var(--line);border-radius:14px;padding:18px;overflow:hidden;display:flex;flex-direction:column}
 .stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 180' preserveAspectRatio='none'%3E%3Cpath d='M0 110 C260 40 480 130 740 85 C940 50 1080 110 1200 75 L1200 180 L0 180 Z' fill='%23608A84' fill-opacity='0.08'/%3E%3Cpath d='M0 135 C300 95 540 155 820 115 C1000 90 1120 135 1200 110 L1200 180 L0 180 Z' fill='%232E6460' fill-opacity='0.07'/%3E%3C/svg%3E") no-repeat bottom/100% 100%;z-index:0}
 .page{display:none;position:relative;z-index:1;flex:1;min-height:0;overflow:hidden}
@@ -67,13 +70,13 @@ textarea{resize:none;line-height:1.65}
 .sec-title{font-size:15px;font-weight:700;color:var(--ink);margin:0}
 .muted{font-size:12.5px;color:var(--muted)}
 .metrics-strip{background:var(--rail-hover);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;color:var(--bright);font-weight:600}
-/* Review Feedback */
-.fb-role{color:var(--moss);font-weight:700;margin-top:10px;margin-bottom:3px}
-.fb-role:first-child{margin-top:0}
-.fb-quote{display:inline-block;background:#E8F1ED;color:var(--bright);padding:2px 6px;border-radius:5px;cursor:pointer;margin-bottom:4px;border-left:3px solid var(--moss)}
-.fb-quote:hover{background:#D5E8E2}
-.fb-comment{color:var(--ink);margin-bottom:8px;font-size:13.5px}
-.fb-section{color:var(--cinnabar);font-weight:700;margin-top:10px;margin-bottom:4px}
+/* Review Feedback & Mountain Seals */
+.role-seal{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--rc,var(--moss));color:#fff;font-family:var(--font-serif);font-size:12.5px;font-weight:700;flex-shrink:0;box-shadow:0 2px 6px rgba(34,78,74,.16)}
+.fb-role{display:flex;align-items:center;gap:7px;color:var(--rc,var(--moss));font-weight:700;margin-top:0;margin-bottom:6px;font-size:13.5px}
+.fb-quote{display:inline-block;background:#EBF3F0;color:var(--bright);padding:3px 8px;border-radius:6px;cursor:pointer;margin-bottom:5px;border-left:3px solid var(--rc,var(--moss));font-size:13px}
+.fb-quote:hover{background:#D9EAE4}
+.fb-comment{color:var(--ink);margin-bottom:2px;font-size:13.5px;line-height:1.6}
+.fb-section{color:var(--cinnabar);font-weight:700;margin-top:12px;margin-bottom:6px;font-size:13.5px}
 .zhihu-link{display:block;color:var(--moss);text-decoration:none;font-weight:600;font-size:13px;margin-bottom:2px}
 .zhihu-link:hover{color:var(--cinnabar);text-decoration:underline}
 .zhihu-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:6px;transition:border-color .16s ease}
@@ -96,15 +99,20 @@ textarea{resize:none;line-height:1.65}
 @keyframes rtBlink{50%{opacity:0}}
 .review-empty{display:flex;flex-direction:column;gap:8px;padding:6px 2px;color:var(--rail-text);font-size:13px;line-height:1.65}
 .review-empty-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px;margin-top:4px}
-.review-empty-pill{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;line-height:1.45}
-.review-empty-pill strong{color:var(--moss)}
-/* Roundtable */
-.chat-msg{margin-bottom:12px;line-height:1.65}
-.chat-msg .who{font-weight:700;margin-right:4px}
-.chat-msg.ai .who{color:var(--moss)}
-.chat-msg.me .who{color:var(--ink)}
-.chat-msg.safety{background:#FFF4F1;border:1px solid #F0C4BA;border-radius:8px;padding:10px 12px}
-.chat-msg.safety .who{color:var(--cinnabar)}
+.review-empty-pill{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--rc,var(--moss));border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.45;display:flex;align-items:flex-start;gap:8px}
+.review-empty-pill strong{color:var(--rc,var(--moss))}
+/* Roundtable Bubbles */
+#rtTranscript{display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,#FAFBF9 0%,#F3F7F5 100%);padding:14px}
+.chat-msg{display:flex;align-items:flex-start;gap:9px;margin:0;line-height:1.65;max-width:86%}
+.chat-msg.ai{align-self:flex-start}
+.chat-msg.me{align-self:flex-end;flex-direction:row-reverse}
+.chat-bubble{padding:9px 13px;border-radius:14px;font-size:13.5px;word-break:break-word;box-shadow:0 2px 8px rgba(34,78,74,.05)}
+.chat-msg.ai .chat-bubble{background:#FFFFFF;border:1px solid var(--line);border-top-left-radius:4px;color:var(--ink)}
+.chat-msg.me .chat-bubble{background:#E3F1EC;border:1px solid rgba(46,100,96,.20);border-top-right-radius:4px;color:var(--ink)}
+.chat-msg .who{display:block;font-size:11.5px;font-weight:700;margin-bottom:2px;color:var(--rc,var(--moss))}
+.chat-msg.me .who{display:none}
+.chat-msg.safety{align-self:stretch;max-width:100%;background:#FFF4F1;border:1px solid #F0C4BA;border-radius:10px;padding:10px 13px;display:block}
+.chat-msg.safety .who{color:var(--cinnabar);margin-bottom:4px}
 /* Ideas GitHub Style */
 .repo-list{flex:1;min-height:0;overflow-y:auto;background:var(--white);border:1px solid var(--line);border-radius:8px}
 .repo-item{padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer;border-left:4px solid transparent;transition:.12s}
@@ -143,9 +151,21 @@ textarea{resize:none;line-height:1.65}
 .pet-float.frameless .pet-head,.pet-float.frameless .pet-input-row,.pet-float.frameless .pet-task{display:none}
 .pet-head{display:flex;align-items:center;gap:6px;cursor:move}
 .pet-bubble{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--ink);text-align:center;line-height:1.45;box-shadow:0 4px 12px rgba(34,78,74,.08);width:100%}
-.pet-img-wrap{display:flex;justify-content:center;cursor:grab;padding:2px 0}
-.pet-img{width:132px;height:132px;object-fit:contain;animation:petBreath 3.2s ease-in-out infinite;transition:transform .2s}
-.pet-img.wave{animation:petWave .45s ease-in-out 3}
+.pet-img-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;padding:2px 0;gap:2px}
+.pet-avatar-stage{position:relative;width:132px;height:132px;display:flex;align-items:center;justify-content:center;animation:petBreath 3.2s ease-in-out infinite}
+.pet-avatar-stage.wave{animation:petWave .45s ease-in-out 3}
+.pet-img{width:132px;height:132px;object-fit:contain;transition:transform .2s,filter .25s ease}
+.pet-acc-layer{position:absolute;inset:0;pointer-events:none}
+.pet-acc-layer svg{width:100%;height:100%;display:block}
+.pet-name-tag{font-size:11px;font-weight:700;color:var(--moss);background:#EAF4F0;border:1px solid rgba(46,100,96,.22);border-radius:99px;padding:1px 8px;display:none}
+.pet-name-tag.show{display:inline-block}
+.pet-custom-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:linear-gradient(135deg,#F4FAF7 0%,#FBF9F3 100%);border:1px solid rgba(46,100,96,.24);border-radius:10px}
+.pet-mini-stage{position:relative;width:54px;height:54px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pet-mini-stage img{width:48px;height:48px;object-fit:contain}
+.pet-opt-grid{display:flex;flex-wrap:wrap;gap:6px}
+.pet-opt-btn{padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px;cursor:pointer;transition:.14s}
+.pet-opt-btn:hover{border-color:var(--moss);color:var(--bright)}
+.pet-opt-btn.active{background:var(--moss);border-color:var(--moss);color:#fff;font-weight:600}
 @keyframes petBreath{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes petWave{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(-7deg) scale(1.06)}}
 .pet-task{background:var(--surface);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--rail-text)}
@@ -168,10 +188,10 @@ textarea{resize:none;line-height:1.65}
 
 /* ===== Tactile Motion & Micro-Interactions (Preserving Original Palette & Layout) ===== */
 :root{--ease-out-expo:cubic-bezier(.22,1,.36,1)}
-::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:rgba(46,100,96,.20);border-radius:99px}
-::-webkit-scrollbar-thumb:hover{background:rgba(46,100,96,.38)}
+::-webkit-scrollbar-thumb{background:rgba(46,100,96,.22);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(46,100,96,.42)}
 
 .brand img{cursor:pointer;transition:transform .28s var(--ease-out-expo),filter .22s ease}
 .brand img:hover{transform:translateY(-2px) rotate(-4deg) scale(1.06);filter:drop-shadow(0 4px 8px rgba(34,78,74,.16))}
@@ -185,9 +205,9 @@ textarea{resize:none;line-height:1.65}
 .nav-btn.active .nav-dot{box-shadow:0 0 0 3px rgba(200,90,72,.18);animation:dotBreath 2.6s ease-in-out infinite}
 @keyframes dotBreath{0%,100%{box-shadow:0 0 0 3px rgba(200,90,72,.18)}50%{box-shadow:0 0 0 5px rgba(200,90,72,.08)}}
 
-.workflow span.step-tag{cursor:pointer;transition:background .2s ease,color .2s ease,transform .18s var(--ease-out-expo),box-shadow .2s ease}
-.workflow span.step-tag:hover{background:var(--rail-active);color:var(--bright);transform:translateY(-1px)}
-.workflow span.step-tag.current{background:var(--moss);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(46,100,96,.20)}
+.workflow span.step-tag{cursor:pointer;transition:background .2s ease,color .2s ease,transform .18s var(--ease-out-expo)}
+.workflow span.step-tag:hover{background:rgba(46,100,96,.08);color:var(--bright)}
+.workflow span.step-tag.current{background:rgba(46,100,96,.13);color:var(--bright);font-weight:700}
 
 .page-title.swap,.page-desc.swap{animation:titleGlide .26s var(--ease-out-expo)}
 @keyframes titleGlide{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
@@ -209,11 +229,12 @@ textarea{resize:none;line-height:1.65}
 .input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(46,100,96,.12)}
 
 /* Page 0: Review Cascade & Highlight Pulses */
-.fb-group{padding:6px 8px;margin:-4px -6px 6px;border-radius:8px;transition:background .25s ease;animation:itemRise .32s var(--ease-out-expo) both;animation-delay:var(--d,0ms)}
+.fb-group{background:#FCFDFC;border:1px solid var(--line);border-left:3.5px solid var(--rc,var(--moss));padding:10px 12px;margin:0 0 9px;border-radius:10px;box-shadow:0 2px 8px rgba(34,78,74,.04);transition:background .25s ease,box-shadow .2s ease;animation:itemRise .32s var(--ease-out-expo) both;animation-delay:var(--d,0ms)}
 .fb-group:last-child{margin-bottom:0}
+.fb-group:hover{box-shadow:0 4px 14px rgba(34,78,74,.08)}
 .fb-group.flash-highlight{animation:roleFlash 1.15s ease}
 @keyframes itemRise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-@keyframes roleFlash{0%{background:rgba(46,100,96,.18)}100%{background:transparent}}
+@keyframes roleFlash{0%{background:rgba(46,100,96,.16)}100%{background:#FCFDFC}}
 .fb-quote{transition:background .16s ease,transform .16s var(--ease-out-expo),border-left-color .16s ease}
 .fb-quote:hover{transform:translateX(2px);border-left-color:var(--cinnabar)}
 .fb-quote:active{transform:translateX(1px) scale(.99)}
@@ -298,7 +319,7 @@ textarea{resize:none;line-height:1.65}
   .topbar > div:first-child{min-width:0;flex:1 1 160px}
   .page-title{font-size:20px}
   .page-desc{font-size:12px;margin-top:2px;line-height:1.45}
-  .top-actions{gap:6px}
+  .top-actions{gap:6px;flex-wrap:wrap}
   .top-actions .btn{padding:5px 10px;font-size:12px}
   .workflow{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;white-space:nowrap;font-size:11.5px;margin-bottom:8px;padding-bottom:2px}
   .workflow::-webkit-scrollbar{display:none}
@@ -383,6 +404,9 @@ textarea{resize:none;line-height:1.65}
 .k3d-joy.active{background:rgba(248,247,242,.82);border-color:var(--moss)}
 .k3d-joy-knob{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#458882,var(--moss));box-shadow:0 4px 12px rgba(34,78,74,.32);pointer-events:none;transition:transform .08s linear}
 .k3d-joy-tag{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--rail-text);white-space:nowrap;opacity:.8;pointer-events:none}
+@media (hover:hover) and (pointer:fine) and (min-width:901px){
+  .k3d-joy{display:none}
+}
 
 /* Night Mode HUD Adaptations */
 .world3d.night{background:#0F2220}
@@ -480,24 +504,24 @@ textarea{resize:none;line-height:1.65}
     </nav>
     <div class="rail-footer">
       <div id="connPill" class="conn-pill offline">● 本地演示模式（免 Key 即玩）</div>
-      <div class="rail-badge">
-        <strong>双端交付 · 跨平台</strong><br/>
-        当前为浏览器即开体验版（支持 Mac / 手机 / Windows）；Windows 原生桌面版额外提供系统托盘、无边框透明桌宠与桌面行为分析待办。
-      </div>
+      <a class="rail-download" href="https://github.com/1101-cu/pei-ni-kan-shan/releases/tag/v1.0.0" target="_blank" rel="noopener" title="下载 Windows 原生透明悬浮桌宠单文件包">
+        <span>💻 Windows 透明桌宠</span>
+        <span class="rail-dl-tag">5.5MB →</span>
+      </a>
     </div>
   </aside>
 
   <main class="main">
     <header class="topbar">
-      <div>
+      <div style="min-width:0">
         <h1 class="page-title" id="pageTitle">围读</h1>
         <div class="page-desc" id="pageDesc">1 分析草稿 · 2 选一句 · 3 应用改写 · 4 查知乎参考</div>
       </div>
       <div class="top-actions">
-        <button class="btn primary" id="btnBack3D">⛰ 3D 看山小岛</button>
-        <button class="btn zh-auth-btn" id="btnZhihuAuth" style="display:none"><span class="zh-dot"></span>知乎一键登录</button>
-        <button class="btn" id="btnQuickPet">🦊 唤出悬浮桌宠</button>
-        <button class="btn" id="btnConn">⚙ 连接真 AI</button>
+        <button class="btn primary" id="btnBack3D">⛰ 3D 小岛</button>
+        <button class="btn zh-auth-btn" id="btnZhihuAuth" style="display:none"><span class="zh-dot"></span>知乎登录</button>
+        <button class="btn" id="btnQuickPet">🦊 桌宠</button>
+        <button class="btn icon-only" id="btnConn" title="自定义 API Key / 本机 Ollama" aria-label="连接设置">⚙</button>
       </div>
     </header>
     <div class="workflow">
@@ -679,6 +703,7 @@ textarea{resize:none;line-height:1.65}
             <button class="btn" id="btnToggleFrameless">切换透明悬浮形态</button>
             <select id="petRoleMain" style="padding:6px 10px"></select>
           </div>
+          <div class="pet-custom-card" id="petCustomCard"></div>
           <div class="card col" style="gap:6px;padding:10px 14px">
             <label class="row" style="cursor:pointer"><input type="checkbox" id="chkObserve" /> <strong>允许看山观察前台应用</strong><span class="muted">（默认关闭 · 隐私最小化，仅在本机临时参考应用名）</span></label>
             <label class="row" style="cursor:pointer"><input type="checkbox" id="chkAnalyze" checked /> <strong>允许看山分析行为生成待办</strong><span class="muted">（不读取屏幕内容，Windows 原生版支持实时文档标题汇总）</span></label>
@@ -804,7 +829,11 @@ textarea{resize:none;line-height:1.65}
   </div>
   <div class="pet-bubble" id="petBubble">嗯，我在。点我打招呼，也可以拖着我在页面里走。</div>
   <div class="pet-img-wrap" id="petImgWrap" title="单击打招呼 · 拖拽移动 · 双击切换完整/悬浮">
-    <img class="pet-img" id="petImg" alt="刘看山桌宠" />
+    <div class="pet-avatar-stage" id="petStage">
+      <img class="pet-img" id="petImg" alt="刘看山桌宠" />
+      <div class="pet-acc-layer" id="petAccLayer"></div>
+    </div>
+    <span class="pet-name-tag" id="petNameTag"></span>
   </div>
   <div class="row pet-input-row">
     <input class="input" id="petChatInput" style="flex:1;padding:5px 8px;font-size:12.5px" placeholder="跟看山说一句…" />
@@ -1219,6 +1248,15 @@ function localReview(draft){
   };
 }
 
+function getRoleTheme(name){
+  const s = String(name || "");
+  if(s.includes("陈")) return { color:"#33546D", seal:"陈" };
+  if(s.includes("阿柚") || s.includes("柚")) return { color:"#C85A48", seal:"柚" };
+  if(s.includes("小满") || s.includes("满")) return { color:"#A67B3E", seal:"满" };
+  if(s.includes("大鹏") || s.includes("鹏")) return { color:"#4F7E56", seal:"鹏" };
+  return { color:"#2E6460", seal:"温" };
+}
+
 function renderReviewEmptyState(){
   state.currentEdits = [];
   $("draftMeta").textContent = ($("draftInput").value.trim().length || 0) + " 字 · 写下草稿后点击「送去围读」";
@@ -1228,11 +1266,11 @@ function renderReviewEmptyState(){
     <div class="review-empty">
       <div>写下你准备发到知乎的回答、想法或文章草稿，点击左侧 <strong>「送去围读」</strong>，五座看山将逐句为你把关，并实时对照知乎站内高赞讨论：</div>
       <div class="review-empty-grid">
-        <div class="review-empty-pill"><strong>温 · 温柔</strong><br/>听清情绪与读者进入感</div>
-        <div class="review-empty-pill"><strong>陈 · 考据</strong><br/>挑出绝对化结论与证据边界</div>
-        <div class="review-empty-pill"><strong>阿柚 · 傲娇</strong><br/>拆开冗长句并给直接改法</div>
-        <div class="review-empty-pill"><strong>小满 · 亲历</strong><br/>追问具体体感与真实细节</div>
-        <div class="review-empty-pill"><strong>大鹏 · 行动</strong><br/>落到 5 分钟可执行动作</div>
+        <div class="review-empty-pill" style="--rc:#2E6460"><span class="role-seal">温</span><div><strong>温 · 温柔</strong><br/>听清情绪与读者进入感</div></div>
+        <div class="review-empty-pill" style="--rc:#33546D"><span class="role-seal">陈</span><div><strong>陈 · 考据</strong><br/>挑出绝对化结论与证据边界</div></div>
+        <div class="review-empty-pill" style="--rc:#C85A48"><span class="role-seal">柚</span><div><strong>阿柚 · 傲娇</strong><br/>拆开冗长句并给直接改法</div></div>
+        <div class="review-empty-pill" style="--rc:#A67B3E"><span class="role-seal">满</span><div><strong>小满 · 亲历</strong><br/>追问具体体感与真实细节</div></div>
+        <div class="review-empty-pill" style="--rc:#4F7E56"><span class="role-seal">鹏</span><div><strong>大鹏 · 行动</strong><br/>落到 5 分钟可执行动作</div></div>
       </div>
     </div>`;
   const sel = $("editSelect");
@@ -1249,9 +1287,12 @@ function renderReviewResult(res){
   pulseClass($("reviewMetrics"), "apply-pulse", 720);
   const box = $("feedbackBox"); box.innerHTML = "";
   res.reviews.forEach((r, idx)=>{
+    const th = getRoleTheme(r.name);
     const grp = document.createElement("div"); grp.className="fb-group"; grp.dataset.role=r.name.split(" ")[0];
     grp.style.setProperty("--d", (idx*48)+"ms");
-    const h = document.createElement("div"); h.className="fb-role"; h.textContent=r.name;
+    grp.style.setProperty("--rc", th.color);
+    const h = document.createElement("div"); h.className="fb-role";
+    h.innerHTML = `<span class="role-seal">${th.seal}</span><span>${esc(r.name)}</span>`;
     const q = document.createElement("div"); q.className="fb-quote"; q.textContent="「"+r.quote+"」";
     q.title = "点击定位左侧原文";
     q.onclick = ()=>locateTextInDraft(r.quote);
@@ -1430,7 +1471,16 @@ $("carrySelect").onchange = function(){
 function appendChat(who, body, cls){
   const box = $("rtTranscript");
   const d = document.createElement("div"); d.className = "chat-msg " + cls;
-  d.innerHTML = `<span class="who">${esc(who)}</span><span>${esc(body).replace(/\n/g,"<br/>")}</span>`;
+  const cleanWho = String(who || "").replace(/[：:]\s*$/, "");
+  if(cls === "safety"){
+    d.innerHTML = `<span class="who">${esc(cleanWho)}</span><div>${esc(body).replace(/\n/g,"<br/>")}</div>`;
+  }else if(cls === "me"){
+    d.innerHTML = `<div class="chat-bubble">${esc(body).replace(/\n/g,"<br/>")}</div>`;
+  }else{
+    const th = getRoleTheme(cleanWho);
+    d.style.setProperty("--rc", th.color);
+    d.innerHTML = `<span class="role-seal" style="width:28px;height:28px;font-size:13px">${th.seal}</span><div class="chat-bubble"><span class="who">${esc(cleanWho)}</span><div>${esc(body).replace(/\n/g,"<br/>")}</div></div>`;
+  }
   box.appendChild(d); box.scrollTop = box.scrollHeight;
 }
 let rtTypeTimer = null;
@@ -1441,11 +1491,19 @@ function stopRtTypewriter(){
 function appendChatTypewriter(who, body, cls){
   stopRtTypewriter();
   const box = $("rtTranscript");
+  const cleanWho = String(who || "").replace(/[：:]\s*$/, "");
+  const th = getRoleTheme(cleanWho);
   const d = document.createElement("div"); d.className = "chat-msg " + cls;
-  const wEl = document.createElement("span"); wEl.className = "who"; wEl.textContent = who;
+  d.style.setProperty("--rc", th.color);
+  const seal = document.createElement("span"); seal.className = "role-seal"; seal.style.cssText = "width:28px;height:28px;font-size:13px"; seal.textContent = th.seal;
+  const bub = document.createElement("div"); bub.className = "chat-bubble";
+  const wEl = document.createElement("span"); wEl.className = "who"; wEl.textContent = cleanWho;
+  const textWrap = document.createElement("div");
   const tEl = document.createElement("span");
   const caret = document.createElement("span"); caret.className = "rt-caret";
-  d.append(wEl, tEl, caret);
+  textWrap.append(tEl, caret);
+  bub.append(wEl, textWrap);
+  d.append(seal, bub);
   box.appendChild(d); box.scrollTop = box.scrollHeight;
   const chars = Array.from(String(body || ""));
   let i = 0;
@@ -1469,7 +1527,7 @@ function resetRoundtable(){
   stopRtTypewriter();
   const role = ROLES[Number($("rtRole").value)||0];
   state.rtTurns = 0; $("rtTranscript").innerHTML = "";
-  appendChat(role.name + "：", role.greeting, "ai");
+  appendChat(role.name + " · " + role.job, role.greeting, "ai");
 }
 $("rtRole").onchange = resetRoundtable;
 $("btnRtReset").onclick = resetRoundtable;
@@ -1483,8 +1541,11 @@ document.querySelectorAll("#rtChips [data-rtchip]").forEach(btn=>{
 });
 function appendTyping(who){
   const box = $("rtTranscript");
+  const cleanWho = String(who || "").replace(/[：:]\s*$/, "");
+  const th = getRoleTheme(cleanWho);
   const d = document.createElement("div"); d.className = "chat-msg ai typing";
-  d.innerHTML = `<span class="who">${esc(who)}</span><span class="typing-dots"><i></i><i></i><i></i></span>`;
+  d.style.setProperty("--rc", th.color);
+  d.innerHTML = `<span class="role-seal" style="width:28px;height:28px;font-size:13px">${th.seal}</span><div class="chat-bubble"><span class="who">${esc(cleanWho)}</span><span class="typing-dots"><i></i><i></i><i></i></span></div>`;
   box.appendChild(d); box.scrollTop = box.scrollHeight;
   return d;
 }
@@ -2064,7 +2125,254 @@ $("btnClosePr").onclick = async ()=>{
   p.status = "已关闭"; saveRepos(); renderRepoList(r.id);
 };
 
-// ===================== PAGE 3: 桌宠与日记 =====================
+// ===================== PAGE 3: 桌宠与日记（含知乎登录专属外形改造与性格设定） =====================
+const PET_ACCESSORIES = [
+  { id:"none", label:"原味经典", svg:"" },
+  { id:"scarf", label:"朱砂围巾", svg:'<svg viewBox="0 0 132 132"><path d="M44 74 Q66 86 88 74 Q92 82 86 87 Q66 97 46 87 Q40 82 44 74 Z" fill="#C85A48" stroke="#963B2C" stroke-width="1.5"/><path d="M74 83 L86 105 L75 108 L66 86 Z" fill="#D86B58" stroke="#963B2C" stroke-width="1.3"/><line x1="78" y1="103" x2="80" y2="111" stroke="#F8E7D2" stroke-width="1.6" stroke-linecap="round"/><line x1="82" y1="102" x2="85" y2="109" stroke="#F8E7D2" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+  { id:"glasses", label:"学者圆镜", svg:'<svg viewBox="0 0 132 132"><circle cx="53" cy="51" r="10.5" fill="rgba(235,248,246,0.28)" stroke="#233735" stroke-width="2.2"/><circle cx="79" cy="51" r="10.5" fill="rgba(235,248,246,0.28)" stroke="#233735" stroke-width="2.2"/><path d="M63.5 51 Q66 49 68.5 51" fill="none" stroke="#233735" stroke-width="2"/><line x1="42.5" y1="50" x2="36" y2="48" stroke="#233735" stroke-width="1.8"/><line x1="89.5" y1="50" x2="96" y2="48" stroke="#233735" stroke-width="1.8"/></svg>' },
+  { id:"hat", label:"青绿书生帽", svg:'<svg viewBox="0 0 132 132"><ellipse cx="66" cy="24" rx="26" ry="7" fill="#2E6460" stroke="#1E4643" stroke-width="1.6"/><path d="M45 23 Q66 4 87 23 Z" fill="#3A7873" stroke="#1E4643" stroke-width="1.6"/><circle cx="66" cy="11" r="3.2" fill="#E6C267"/></svg>' },
+  { id:"halo", label:"月夜萤火环", svg:'<svg viewBox="0 0 132 132"><ellipse cx="66" cy="14" rx="23" ry="6" fill="none" stroke="#E9C46A" stroke-width="2.6" stroke-dasharray="4 2"/><circle cx="42" cy="18" r="2.6" fill="#7CE8D6"/><circle cx="91" cy="15" r="2.2" fill="#FFE082"/><circle cx="84" cy="7" r="1.8" fill="#FFF3C4"/></svg>' },
+  { id:"flower", label:"山间桂花", svg:'<svg viewBox="0 0 132 132"><g transform="translate(86,28) rotate(14)"><ellipse cx="0" cy="-6" rx="3.4" ry="5.5" fill="#F4CE6A"/><ellipse cx="6" cy="0" rx="5.5" ry="3.4" fill="#F4CE6A"/><ellipse cx="0" cy="6" rx="3.4" ry="5.5" fill="#F4CE6A"/><ellipse cx="-6" cy="0" rx="5.5" ry="3.4" fill="#F4CE6A"/><circle cx="0" cy="0" r="2.6" fill="#C85A48"/><path d="M-8 6 Q-14 11 -5 13 Q-2 9 -8 6 Z" fill="#4F8A68"/></g></svg>' }
+];
+
+const PET_TINTS = [
+  { id:"classic", label:"瓷白经典", filter:"none" },
+  { id:"warm", label:"暖阳奶白", filter:"sepia(0.16) saturate(1.18) brightness(1.03) drop-shadow(0 4px 12px rgba(232,175,92,0.34))" },
+  { id:"moon", label:"月华清冷", filter:"hue-rotate(175deg) saturate(0.88) brightness(1.03) drop-shadow(0 4px 12px rgba(102,168,218,0.35))" },
+  { id:"jade", label:"青绿山色", filter:"hue-rotate(112deg) saturate(1.08) drop-shadow(0 4px 12px rgba(46,100,96,0.32))" },
+  { id:"blush", label:"落樱微醺", filter:"hue-rotate(312deg) saturate(1.16) brightness(1.02) drop-shadow(0 4px 12px rgba(214,116,138,0.32))" }
+];
+
+const PET_TRAIT_PRESETS = [
+  { label:"温柔治愈", catchphrase:"嗯，我在呢，慢慢说就好。", persona:"温柔细腻、情绪稳定，先接住对方的感受，不说教，用轻柔的短句陪伴。" },
+  { label:"毒舌考据", catchphrase:"行，先拿证据说话。", persona:"直率严谨，专门挑逻辑漏洞和绝对化结论，对事不对人，最后给一条可核查的建议。" },
+  { label:"傲娇护短", catchphrase:"……才不是专门等你呢。", persona:"嘴硬心软，开头爱用「……」，表面嫌弃但第二句永远在关心并给出实用解法。" },
+  { label:"元气鼓励", catchphrase:"走！先干五分钟再说！", persona:"阳光有行动力，短句动词多，擅长把让人焦虑的大事拆成一个 5 分钟就能动手的小动作。" },
+  { label:"冷静哲学", catchphrase:"先退后半步看这件事。", persona:"克制、有哲学洞察，擅长帮人跳出当下情绪，从更长的时间尺度看清真正重要的事。" }
+];
+
+const DEFAULT_CUSTOM_PET = {
+  enabled: false,
+  nickname: "",
+  accessory: "none",
+  tint: "classic",
+  trait: "温柔治愈",
+  catchphrase: "嗯，我在呢，慢慢说就好。",
+  persona: "温柔细腻、情绪稳定，先接住对方的感受，不说教，用轻柔的短句陪伴。"
+};
+
+state.customPet = Object.assign({}, DEFAULT_CUSTOM_PET);
+
+function getCustomPetStorageKey(){
+  const u = state.auth && state.auth.user;
+  if(!u) return "";
+  return "ks_custom_pet_" + (u.uid || u.hashId || u.fullname || "zhihu");
+}
+
+function isCustomPetActive(){
+  return !!(state.auth && state.auth.loggedIn && state.customPet && state.customPet.enabled);
+}
+
+function getActivePetProfile(){
+  if(isCustomPetActive()){
+    const cp = state.customPet;
+    const name = (cp.nickname || "").trim() || ((state.auth.user && state.auth.user.fullname) ? `${state.auth.user.fullname}的小看山` : "专属小看山");
+    return {
+      isCustom: true,
+      name,
+      job: cp.trait || "专属定制",
+      greeting: (cp.catchphrase || "").trim() || `${name}在这儿，随时叫我。`,
+      persona: `你的名字叫「${name}」，性格特点是「${cp.trait || "自定义"}」，口头禅是「${cp.catchphrase || ""}」。说话规矩：${cp.persona || "真诚陪伴用户"}。`
+    };
+  }
+  const r = ROLES[state.petRole] || ROLES[0];
+  return { isCustom: false, name: r.name, job: r.job, greeting: r.greeting, persona: r.persona };
+}
+
+function applyPetAppearance(){
+  const active = isCustomPetActive();
+  const acc = PET_ACCESSORIES.find(a => a.id === (active ? state.customPet.accessory : "none")) || PET_ACCESSORIES[0];
+  const tint = PET_TINTS.find(t => t.id === (active ? state.customPet.tint : "classic")) || PET_TINTS[0];
+  const img = $("petImg");
+  const accEl = $("petAccLayer");
+  const tag = $("petNameTag");
+  if(img) img.style.filter = tint.filter;
+  if(accEl) accEl.innerHTML = acc.svg || "";
+  if(tag){
+    if(active){
+      const prof = getActivePetProfile();
+      tag.textContent = `${prof.name} · ${prof.job}`;
+      tag.classList.add("show");
+    }else{
+      tag.classList.remove("show");
+    }
+  }
+}
+
+function renderPetCustomCard(){
+  const card = $("petCustomCard");
+  if(!card) return;
+  if(!state.auth.loggedIn){
+    card.innerHTML = `
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:700;font-size:13.5px;color:var(--bright)">✨ 知乎专属看山定制（外形改造 & 性格设定）</div>
+        <div class="muted" style="margin-top:2px;font-size:12px">登录知乎账号后即可解锁：给小看山搭配围巾 / 眼镜 / 书生帽 / 萤火光环、切换氛围毛色、自定义专属昵称与真 AI 性格规矩。</div>
+      </div>
+      <button class="btn sm zh-auth-btn" id="btnUnlockPetCustom"><span class="zh-dot"></span>知乎登录解锁</button>
+    `;
+    const b = $("btnUnlockPetCustom");
+    if(b) b.onclick = ()=>{
+      if(state.auth.enabled) location.href = "/api/auth/zhihu/login";
+      else toast("请先在云端启用知乎 OAuth 后登录解锁");
+    };
+    return;
+  }
+  const active = isCustomPetActive();
+  const cp = state.customPet;
+  const acc = PET_ACCESSORIES.find(a => a.id === (active ? cp.accessory : "none")) || PET_ACCESSORIES[0];
+  const tint = PET_TINTS.find(t => t.id === (active ? cp.tint : "classic")) || PET_TINTS[0];
+  const prof = getActivePetProfile();
+  card.innerHTML = `
+    <div style="display:flex;align-items:center;gap:11px;min-width:0;flex:1">
+      <div class="pet-mini-stage">
+        <img src="${IMG_IDLE}" alt="" style="filter:${tint.filter}"/>
+        <div class="pet-acc-layer">${acc.svg || ""}</div>
+      </div>
+      <div style="min-width:0">
+        <div style="font-weight:700;font-size:13.5px;color:var(--bright)">
+          ${active ? `✨ ${esc(prof.name)}（${esc(acc.label)} · ${esc(tint.label)}）` : `✨ 已解锁知乎专属看山定制（@${esc(state.auth.user.fullname)}）`}
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+          ${active ? `性格：${esc(cp.trait)} · 口头禅「${esc(cp.catchphrase || "—")}」` : "点击右侧按钮，自定义你的小看山外形配饰、专属昵称与 AI 性格设定"}
+        </div>
+      </div>
+    </div>
+    <button class="btn sm primary" id="btnOpenPetStudio">🎨 改造外形与性格</button>
+  `;
+  const b = $("btnOpenPetStudio");
+  if(b) b.onclick = openPetCustomModal;
+}
+
+function syncCustomPetForAuth(){
+  if(state.auth && state.auth.loggedIn){
+    const key = getCustomPetStorageKey();
+    try{
+      const saved = key ? JSON.parse(localStorage.getItem(key) || "null") : null;
+      state.customPet = Object.assign({}, DEFAULT_CUSTOM_PET, saved || {});
+    }catch(_){
+      state.customPet = Object.assign({}, DEFAULT_CUSTOM_PET);
+    }
+  }else{
+    state.customPet = Object.assign({}, DEFAULT_CUSTOM_PET);
+  }
+  applyPetAppearance();
+  renderPetCustomCard();
+}
+
+function openPetCustomModal(){
+  if(!state.auth.loggedIn){
+    toast("请先使用知乎账号登录，即可解锁桌宠外形改造与性格设定");
+    return;
+  }
+  const draft = Object.assign({}, DEFAULT_CUSTOM_PET, state.customPet);
+  if(!draft.nickname && state.auth.user && state.auth.user.fullname){
+    draft.nickname = state.auth.user.fullname.slice(0, 6) + "的看山";
+  }
+
+  const accBtns = PET_ACCESSORIES.map(a => `<button type="button" class="pet-opt-btn${draft.accessory===a.id?" active":""}" data-pacc="${a.id}">${esc(a.label)}</button>`).join("");
+  const tintBtns = PET_TINTS.map(t => `<button type="button" class="pet-opt-btn${draft.tint===t.id?" active":""}" data-ptint="${t.id}">${esc(t.label)}</button>`).join("");
+  const traitBtns = PET_TRAIT_PRESETS.map((p,i) => `<button type="button" class="pet-opt-btn${draft.trait===p.label?" active":""}" data-ptrait="${i}">${esc(p.label)}</button>`).join("");
+
+  openModal("🎨 打造你的专属刘看山（外形改造 & 性格设定）", `
+    <div style="display:flex;gap:14px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px">
+      <div class="pet-avatar-stage" id="studioPreviewStage" style="width:96px;height:96px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:14px">
+        <img id="studioPreviewImg" src="${IMG_IDLE}" alt="" style="width:88px;height:88px;object-fit:contain"/>
+        <div class="pet-acc-layer" id="studioPreviewAcc"></div>
+      </div>
+      <div class="col" style="flex:1;gap:6px">
+        <label class="row" style="cursor:pointer;font-size:13px"><input type="checkbox" id="cpEnabled" ${draft.enabled?"checked":""}/> <strong>启用我的专属外形与 AI 性格</strong></label>
+        <input class="input" id="cpNick" value="${esc(draft.nickname)}" placeholder="给你的小看山起个名字（如：阿白 / 小山）" style="padding:6px 9px;font-size:13px"/>
+        <div class="muted" style="font-size:11.5px">配置将绑定你的知乎账号 <strong>@${esc(state.auth.user.fullname)}</strong> 保存。</div>
+      </div>
+    </div>
+    <div>
+      <div class="muted" style="margin-bottom:5px;font-weight:700;color:var(--ink)">① 外形配饰改造</div>
+      <div class="pet-opt-grid" id="cpAccGrid">${accBtns}</div>
+    </div>
+    <div>
+      <div class="muted" style="margin-bottom:5px;font-weight:700;color:var(--ink)">② 毛色氛围色调</div>
+      <div class="pet-opt-grid" id="cpTintGrid">${tintBtns}</div>
+    </div>
+    <div>
+      <div class="muted" style="margin-bottom:5px;font-weight:700;color:var(--ink)">③ 性格底色一键模板</div>
+      <div class="pet-opt-grid" id="cpTraitGrid">${traitBtns}</div>
+    </div>
+    <div class="col" style="gap:5px">
+      <label class="muted">专属口头禅（点击桌宠打招呼 & 注入 AI 风格）</label>
+      <input class="input" id="cpCatch" value="${esc(draft.catchphrase)}" placeholder="如：嗯，我在呢，慢慢说就好。" style="padding:6px 9px"/>
+      <label class="muted">自定义性格与说话规矩（实时生效于桌宠真 AI 对话与内心日记）</label>
+      <textarea id="cpPersona" style="height:72px" placeholder="描述你希望它怎么陪你说话…">${esc(draft.persona)}</textarea>
+    </div>
+  `, [
+    { text:"保存并唤出我的小看山", cls:"btn primary", onClick:()=>{
+      draft.enabled = $("cpEnabled").checked;
+      draft.nickname = $("cpNick").value.trim().slice(0, 14);
+      draft.catchphrase = $("cpCatch").value.trim().slice(0, 60);
+      draft.persona = $("cpPersona").value.trim().slice(0, 300);
+      state.customPet = draft;
+      const key = getCustomPetStorageKey();
+      if(key) localStorage.setItem(key, JSON.stringify(draft));
+      applyPetAppearance();
+      renderPetCustomCard();
+      closeModal();
+      showPet(true);
+      const prof = getActivePetProfile();
+      setPetBubble(prof.greeting, true);
+      toast(draft.enabled ? `✨ 你的专属看山「${prof.name}」已上线！` : "已保存设定（当前使用默认五座山）");
+    }},
+    { text:"恢复默认", cls:"btn", onClick:()=>{
+      state.customPet = Object.assign({}, DEFAULT_CUSTOM_PET);
+      const key = getCustomPetStorageKey();
+      if(key) localStorage.removeItem(key);
+      applyPetAppearance();
+      renderPetCustomCard();
+      closeModal();
+      toast("已恢复默认刘看山外形与五座山性格");
+    }},
+    { text:"取消", cls:"btn", onClick:closeModal }
+  ]);
+
+  const updatePreview = ()=>{
+    const acc = PET_ACCESSORIES.find(a => a.id === draft.accessory) || PET_ACCESSORIES[0];
+    const tint = PET_TINTS.find(t => t.id === draft.tint) || PET_TINTS[0];
+    $("studioPreviewImg").style.filter = tint.filter;
+    $("studioPreviewAcc").innerHTML = acc.svg || "";
+  };
+  updatePreview();
+
+  $("cpAccGrid").querySelectorAll("[data-pacc]").forEach(b=>b.onclick=()=>{
+    draft.accessory = b.dataset.pacc;
+    $("cpEnabled").checked = true;
+    $("cpAccGrid").querySelectorAll("[data-pacc]").forEach(x=>x.classList.toggle("active", x===b));
+    updatePreview();
+  });
+  $("cpTintGrid").querySelectorAll("[data-ptint]").forEach(b=>b.onclick=()=>{
+    draft.tint = b.dataset.ptint;
+    $("cpEnabled").checked = true;
+    $("cpTintGrid").querySelectorAll("[data-ptint]").forEach(x=>x.classList.toggle("active", x===b));
+    updatePreview();
+  });
+  $("cpTraitGrid").querySelectorAll("[data-ptrait]").forEach(b=>b.onclick=()=>{
+    const p = PET_TRAIT_PRESETS[Number(b.dataset.ptrait)];
+    if(!p) return;
+    draft.trait = p.label;
+    $("cpEnabled").checked = true;
+    $("cpCatch").value = p.catchphrase;
+    $("cpPersona").value = p.persona;
+    $("cpTraitGrid").querySelectorAll("[data-ptrait]").forEach(x=>x.classList.toggle("active", x===b));
+  });
+}
+
 function setTask(t){
   state.task = (t||"").trim(); localStorage.setItem("ks_task", state.task);
   $("petTaskText").textContent = state.task || "还没有待办。可以从围读、圆桌或 Idea 社区交给看山一件事。";
@@ -2089,9 +2397,18 @@ const THOUGHTS = [
   "同一个小点子被两个人接力改过之后，往往比最初更有生命力。",
   "如果一个问题暂时没有答案，也可以先记下第一次想到它的样子。"
 ];
-$("btnPetThink").onclick = ()=>{
-  const t = THOUGHTS[Math.floor(Math.random()*THOUGHTS.length)];
-  state.diary.unshift({at:nowStr(), kind:"内心 · 本机", user:"", reply:t});
+$("btnPetThink").onclick = async ()=>{
+  const prof = getActivePetProfile();
+  let t = THOUGHTS[Math.floor(Math.random()*THOUGHTS.length)];
+  if(prof.isCustom && hasModel()){
+    $("btnPetThink").disabled = true;
+    try{
+      const r = await callLLM(`${prof.persona} 请以第一人称写一句不超过35字的安静内心独白，自然贴合你的性格。`, "此刻窗外安静，你想记下一句什么内心想法？", 100);
+      if(r) t = r;
+    }catch(_){}
+    finally{ $("btnPetThink").disabled = false; }
+  }
+  state.diary.unshift({at:nowStr(), kind: prof.isCustom ? `内心 · ${prof.name}` : "内心 · 本机", user:"", reply:t});
   saveDiary(); renderDiary(true); showPet(true); setPetBubble(t, true);
   spawnSparkAt($("btnPetThink"), "✦ 记下一念", "var(--moss)");
 };
@@ -2106,15 +2423,15 @@ function setPetBubble(text, wave){
   $("petBubble").textContent = text;
   pulseClass($("petBubble"), "pop", 340);
   if(wave){
-    $("petImg").src = IMG_WAVE; $("petImg").classList.add("wave");
+    $("petImg").src = IMG_WAVE; $("petStage").classList.add("wave");
     clearTimeout(setPetBubble._t);
-    setPetBubble._t = setTimeout(()=>{ $("petImg").src = IMG_IDLE; $("petImg").classList.remove("wave"); }, 1400);
+    setPetBubble._t = setTimeout(()=>{ $("petImg").src = IMG_IDLE; $("petStage").classList.remove("wave"); }, 1400);
   }
 }
 function setPetRole(idx){
   state.petRole = idx; localStorage.setItem("ks_petRole", idx);
   $("petRoleMain").value = idx; $("petRoleFloat").value = idx;
-  setPetBubble(ROLES[idx].greeting, true);
+  setPetBubble(getActivePetProfile().greeting, true);
 }
 $("btnOpenPet").onclick = ()=>showPet(true);
 $("btnQuickPet").onclick = ()=>showPet(false);
@@ -2126,20 +2443,21 @@ $("petRoleFloat").onchange = e=>setPetRole(Number(e.target.value));
 $("btnPetChatSend").onclick = async ()=>{
   const text = $("petChatInput").value.trim(); if(!text) return;
   $("petChatInput").value = "";
-  const role = ROLES[state.petRole];
+  const prof = getActivePetProfile();
+  const baseRole = ROLES[state.petRole];
   if(CRISIS_RE.test(text)){
     setPetBubble("我先退出角色陪伴——请及时联系身边的亲友或专业支持人员。", false);
     state.diary.unshift({at:nowStr(),kind:"安全提示",user:text,reply:CRISIS_REPLY}); saveDiary(); renderDiary();
     openModal("请寻求身边的专业支持", `<div style="white-space:pre-wrap">${esc(CRISIS_REPLY)}</div>`, [{text:"我知道了",cls:"btn primary",onClick:closeModal}]);
     return;
   }
-  let reply = localRtReply(role, text, 2);
+  let reply = prof.isCustom ? `${prof.greeting} 我记下了你说的「${text.slice(0,14)}」。` : localRtReply(baseRole, text, 2);
   if(hasModel()){
     setPetBubble("嗯……让我想想。", false);
-    try{ reply = await callLLM(`你是桌宠刘看山「${role.name}·${role.job}」。${role.persona} 简短自然回应1-2句。`, text, 160); }catch(_){}
+    try{ reply = await callLLM(`你是桌宠刘看山「${prof.name}·${prof.job}」。${prof.persona} 简短自然回应1-2句。`, text, 160); }catch(_){}
   }
   setPetBubble(reply, true);
-  state.diary.unshift({at:nowStr(),kind:`对话 · ${role.name}`,user:text,reply}); saveDiary(); renderDiary(true);
+  state.diary.unshift({at:nowStr(),kind:`对话 · ${prof.name}`,user:text,reply}); saveDiary(); renderDiary(true);
 };
 $("petChatInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); $("btnPetChatSend").click(); } });
 
@@ -2177,7 +2495,7 @@ $("petChatInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preven
   imgWrap.addEventListener("touchstart", down, { passive: true });
   imgWrap.addEventListener("click", (e)=>{
     if(!moved){
-      setPetBubble(ROLES[state.petRole].greeting, true);
+      setPetBubble(getActivePetProfile().greeting, true);
       spawnSpark(e.clientX - 10, e.clientY - 22, "✦", "var(--cinnabar)");
       setTimeout(()=>spawnSpark(e.clientX + 14, e.clientY - 28, "·", "var(--moss)"), 90);
     }
@@ -2531,6 +2849,7 @@ $("btnConn").onclick = ()=>{
   resetRoundtable();
   renderRepoList();
   setPetRole(state.petRole);
+  syncCustomPetForAuth();
   setTask(state.task);
   renderDiary();
   refreshSim();
@@ -2575,7 +2894,7 @@ function renderZhihuAuthUI(){
   }else{
     if(btn){
       btn.classList.remove("logged");
-      btn.innerHTML = `<span class="zh-dot"></span>知乎一键登录`;
+      btn.innerHTML = `<span class="zh-dot"></span>知乎登录`;
       btn.title = "可选：使用知乎账号 OAuth 登录，署名共创并导入我的知乎创作";
     }
     if(btn3d){
@@ -2584,6 +2903,7 @@ function renderZhihuAuthUI(){
     }
     if(btnImport) btnImport.style.display = "none";
   }
+  syncCustomPetForAuth();
 }
 
 function openZhihuAccountModal(){
@@ -2602,12 +2922,14 @@ function openZhihuAccountModal(){
       </div>
     </div>
     <div class="muted" style="font-size:12.5px;line-height:1.6">
+      · 已解锁专属桌宠 <strong>外形改造 & 性格设定</strong>，可自定义配饰、色调、昵称与真 AI 说话规矩。<br/>
       · 你在「Idea 开源社区」发起创意、提交 PR 或评论时，将自动使用 <strong>@${esc(u.fullname)}</strong> 署名。<br/>
       · 你可以一键拉取自己的知乎公开创作摘要送入「围读」由五座看山把关。<br/>
       · 退出登录后会立即销毁服务端会话与授权凭证，不会自动重登。
     </div>
   `, [
-    ...(state.cloud.hasZhihuApi ? [{ text:"📥 导入我的知乎创作到围读", cls:"btn primary", onClick:()=>{ closeModal(); openMyZhihuContentsModal(); } }] : []),
+    { text:"🎨 改造我的专属桌宠", cls:"btn primary", onClick:()=>{ closeModal(); hide3DWorld(); openPage(3); openPetCustomModal(); } },
+    ...(state.cloud.hasZhihuApi ? [{ text:"📥 导入我的知乎创作", cls:"btn", onClick:()=>{ closeModal(); openMyZhihuContentsModal(); } }] : []),
     { text:"退出知乎登录", cls:"btn", onClick: async ()=>{
       try{ await apiJson("/api/auth/logout", "POST"); }catch(_){}
       state.auth.loggedIn = false;
