@@ -197,10 +197,10 @@
   function createWaterTexture() {
     const tex = makeCanvasTex(512, (ctx, s) => {
       const g = ctx.createRadialGradient(s * 0.5, s * 0.5, s * 0.08, s * 0.5, s * 0.5, s * 0.5);
-      g.addColorStop(0, "#75bfb8");
-      g.addColorStop(0.28, "#4c9d9c");
-      g.addColorStop(0.65, "#367f84");
-      g.addColorStop(1, "#26636b");
+      g.addColorStop(0, "#64b6b0");
+      g.addColorStop(0.28, "#3a8d8e");
+      g.addColorStop(0.65, "#286e75");
+      g.addColorStop(1, "#1c4f59");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, s, s);
 
@@ -262,15 +262,15 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.08;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const dayFogColor = new THREE.Color(0xd5eae4);
+    const dayFogColor = new THREE.Color(0xcce4df);
     const nightFogColor = new THREE.Color(0x0b1c1f);
     scene.background = dayFogColor.clone();
-    scene.fog = new THREE.FogExp2(dayFogColor.getHex(), 0.0052);
+    scene.fog = new THREE.FogExp2(dayFogColor.getHex(), 0.0024);
 
     const camera = new THREE.PerspectiveCamera(33, 1.6, 0.5, 260);
 
@@ -307,10 +307,10 @@
     window.addEventListener("resize", computeCameraMetrics);
 
     // ===== Sculpted Sunlight & Rim Lighting =====
-    const hemiLight = new THREE.HemisphereLight(0xf6fbf5, 0x325e52, 0.68);
+    const hemiLight = new THREE.HemisphereLight(0xfff9ee, 0x2c594e, 0.66);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xffecc9, 1.08);
+    const sunLight = new THREE.DirectionalLight(0xfff0cf, 1.28);
     sunLight.position.set(18, 30, 16);
     sunLight.castShadow = true;
     const smSize = isMobileInit ? 1024 : 2048;
@@ -325,8 +325,8 @@
     sunLight.shadow.bias = -0.0004;
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight(0x8fd6cf, 0.36);
-    rimLight.position.set(-18, 12, -16);
+    const rimLight = new THREE.DirectionalLight(0xffcfa2, 0.42);
+    rimLight.position.set(-18, 13, -16);
     scene.add(rimLight);
 
     // ===== Sky Dome with Song-Dynasty Celadon-Gold Horizon =====
@@ -464,6 +464,111 @@
         islandGroup.add(stone);
       }
     });
+
+    // ===== 千里江山图 Distant Celadon-Lapis Peaks + Song Peach Blossoms + Stone Lanterns + Lotus + Drifting Petals =====
+    const peakMatFar = new THREE.MeshStandardMaterial({ color: 0x3b7c79, roughness: 0.92, flatShading: true });
+    const peakMatLapis = new THREE.MeshStandardMaterial({ color: 0x2a5f66, roughness: 0.9, flatShading: true });
+    const peakCapGold = new THREE.MeshStandardMaterial({ color: 0xd8c393, roughness: 0.88, flatShading: true });
+    [
+      [-23, -16, 4.4, 7.6, peakMatLapis], [-14, -22, 3.8, 6.4, peakMatFar], [0, -25, 5.2, 8.8, peakMatLapis],
+      [15, -21, 4.1, 7.0, peakMatFar], [24, -14, 4.5, 7.2, peakMatLapis], [26, 2, 3.6, 5.4, peakMatFar],
+      [22, 16, 3.9, 6.1, peakMatLapis], [-25, 4, 3.8, 5.8, peakMatFar], [-22, 16, 4.0, 6.2, peakMatLapis]
+    ].forEach(([px, pz, pr, ph, pm], idx) => {
+      const pg = new THREE.Group();
+      pg.position.set(px, -0.82, pz);
+      const mainPeak = new THREE.Mesh(new THREE.ConeGeometry(pr, ph, 7), pm);
+      mainPeak.position.y = ph * 0.5;
+      mainPeak.rotation.y = idx * 0.7;
+      pg.add(mainPeak);
+      const subPeak = new THREE.Mesh(new THREE.ConeGeometry(pr * 0.62, ph * 0.62, 6), idx % 2 === 0 ? peakMatFar : peakMatLapis);
+      subPeak.position.set(pr * 0.45, ph * 0.31, pr * 0.25);
+      pg.add(subPeak);
+      const ridgeCap = new THREE.Mesh(new THREE.ConeGeometry(pr * 0.32, ph * 0.26, 7), peakCapGold);
+      ridgeCap.position.y = ph * 0.87;
+      ridgeCap.rotation.y = idx * 0.7;
+      pg.add(ridgeCap);
+      scene.add(pg);
+    });
+
+    // Graceful Song Peach-Blossom Trees (桃花树)
+    const peachTrunkMat = new THREE.MeshStandardMaterial({ color: 0x6f4e3c, roughness: 0.92 });
+    const blossomMat1 = new THREE.MeshStandardMaterial({ color: 0xf4a9b2, roughness: 0.82 });
+    const blossomMat2 = new THREE.MeshStandardMaterial({ color: 0xfbd3d7, roughness: 0.80 });
+    [[-10.6, -1.2, 1.05], [10.6, 0.8, 0.98], [-8.8, 8.8, 0.92], [9.6, -8.2, 0.95], [1.2, 10.6, 0.96]].forEach(([tx, tz, scT]) => {
+      const tg = new THREE.Group();
+      tg.position.set(tx, 0, tz);
+      tg.scale.setScalar(scT);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 1.85, 8), peachTrunkMat);
+      tr.position.y = 0.92;
+      tr.rotation.z = 0.12;
+      tr.castShadow = true;
+      tg.add(tr);
+      [[0.15, 2.05, 0, 0.92, blossomMat1], [-0.42, 1.88, 0.35, 0.66, blossomMat2], [0.58, 1.82, -0.22, 0.62, blossomMat2], [0.05, 2.38, -0.18, 0.65, blossomMat1]].forEach(([bx, by, bz, br, bm]) => {
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(br, 1), bm);
+        puff.position.set(bx, by, bz);
+        puff.scale.y = 0.76;
+        puff.castShadow = true;
+        tg.add(puff);
+      });
+      islandGroup.add(tg);
+    });
+
+    // Warm Glowing Song Stone Garden Lanterns (石灯笼) along paths
+    const lanternStoneMat = new THREE.MeshStandardMaterial({ color: 0xd8d0be, roughness: 0.88 });
+    const stoneLanternGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe29c });
+    [[-3.7, -1.5], [-0.9, -3.9], [1.2, -3.8], [3.8, -1.5], [-3.2, 2.4], [3.2, 2.4]].forEach(([lx, lz]) => {
+      const lg = new THREE.Group();
+      lg.position.set(lx, 0.04, lz);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.14, 6), lanternStoneMat);
+      base.position.y = 0.07;
+      lg.add(base);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.56, 6), lanternStoneMat);
+      col.position.y = 0.42;
+      col.castShadow = true;
+      lg.add(col);
+      const fire = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), stoneLanternGlowMat);
+      fire.position.y = 0.78;
+      lg.add(fire);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.22, 6), lanternStoneMat);
+      cap.position.y = 0.98;
+      cap.castShadow = true;
+      lg.add(cap);
+      islandGroup.add(lg);
+    });
+
+    // Floating Pink Lotus Blossoms (荷花) on the lake
+    const lotusLeafMat = new THREE.MeshStandardMaterial({ color: 0x3f8465, roughness: 0.78 });
+    const lotusPetalMat = new THREE.MeshStandardMaterial({ color: 0xf7b2bd, roughness: 0.65, emissive: 0x542228, emissiveIntensity: 0.12 });
+    [[-16.2, 5.2], [-15.4, 6.4], [16.5, 4.8], [15.8, -6.5], [-6.2, 16.2], [7.4, 15.8]].forEach(([wx, wz], idx) => {
+      const lg = new THREE.Group();
+      lg.position.set(wx, -0.74, wz);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.55 + (idx % 2) * 0.14, 0.55, 0.04, 14), lotusLeafMat);
+      lg.add(pad);
+      if (idx % 2 === 0) {
+        const flower = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.26, 7), lotusPetalMat);
+        flower.rotation.x = Math.PI;
+        flower.position.y = 0.14;
+        lg.add(flower);
+      }
+      scene.add(lg);
+    });
+
+    // Gently Drifting Peach-Blossom Petals (落花粒子)
+    const petalCount = isMobileInit ? 22 : 42;
+    const petalPos = new Float32Array(petalCount * 3);
+    const petalSeed = [];
+    for (let i = 0; i < petalCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 2 + Math.random() * 12;
+      petalPos[i * 3] = Math.cos(a) * r;
+      petalPos[i * 3 + 1] = 1.2 + Math.random() * 5.2;
+      petalPos[i * 3 + 2] = Math.sin(a) * r;
+      petalSeed.push({ vx: 0.22 + Math.random() * 0.25, vy: 0.28 + Math.random() * 0.22, ph: Math.random() * 6.28 });
+    }
+    const petalGeo = new THREE.BufferGeometry();
+    petalGeo.setAttribute("position", new THREE.BufferAttribute(petalPos, 3));
+    const petalMat = new THREE.PointsMaterial({ color: 0xffc6cf, size: 0.28, transparent: true, opacity: 0.85, depthWrite: false });
+    scene.add(new THREE.Points(petalGeo, petalMat));
 
     // ===== Night-Reactive Lantern Materials & Point Lights =====
     const lanternGlowMats = [];
@@ -1691,6 +1796,18 @@
         mArr[i * 3 + 1] = moteSeed[i].y0 + Math.sin(tSec * moteSeed[i].sp + i) * 0.45;
       }
       moteGeo.attributes.position.needsUpdate = true;
+
+      const pArr = petalGeo.attributes.position.array;
+      for (let i = 0; i < petalCount; i++) {
+        pArr[i * 3] += dt * petalSeed[i].vx + Math.sin(tSec + petalSeed[i].ph) * dt * 0.22;
+        pArr[i * 3 + 1] -= dt * petalSeed[i].vy;
+        if (pArr[i * 3 + 1] < 0.25) {
+          pArr[i * 3 + 1] = 5.5 + Math.random() * 1.5;
+          pArr[i * 3] = (Math.random() - 0.5) * 20;
+          pArr[i * 3 + 2] = (Math.random() - 0.5) * 18;
+        }
+      }
+      petalGeo.attributes.position.needsUpdate = true;
 
       for (let i = dustPool.length - 1; i >= 0; i--) {
         const dp = dustPool[i];
