@@ -702,7 +702,7 @@ textarea{resize:none;line-height:1.65}
       </div>
 
       <!-- PAGE 3: 桌宠与日记 -->
-      <div class="page" id="page-3">
+      <div class="page" id="page-3" style="overflow-y:auto">
         <div class="col" style="flex:1">
           <div class="row">
             <button class="btn primary" id="btnOpenPet">🦊 唤出 / 聚焦悬浮桌宠</button>
@@ -711,6 +711,37 @@ textarea{resize:none;line-height:1.65}
             <select id="petRoleMain" style="padding:6px 10px"></select>
           </div>
           <div class="pet-custom-card" id="petCustomCard"></div>
+
+          <!-- 未来手机原生系统级陪伴预览：闹钟 · 天气 · 轻计算器 -->
+          <div class="card col" id="petOsToolsCard" style="gap:9px;padding:12px 14px;border-color:rgba(15,61,62,.22);background:linear-gradient(135deg,#fffdf8 0%,#f5f8f5 100%)">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <div style="font-weight:700;font-size:14px;color:var(--ink)">📱 未来手机系统级陪伴 · 闹钟 / 天气 / 轻工具</div>
+              <span class="cloud-pill-tag">设想：基础功能全部交给刘看山</span>
+            </div>
+            <div style="font-size:12.5px;line-height:1.6;color:var(--moss);padding:6px 10px;border-left:3px solid var(--cinnabar);background:rgba(166,61,51,.05);border-radius:0 8px 8px 0">
+              <strong>产品设想备注：</strong>未来手机上的闹钟、天气、计算器、待办等所有基础功能都可以交给刘看山承接——每天清晨由专属看山叫醒你，一打开手机就有看山播报今日天气与穿衣提醒，让 AI 真正融入日常的每一刻。
+            </div>
+            <div class="row" style="gap:7px;flex-wrap:wrap">
+              <span style="font-size:12.5px;font-weight:700;color:var(--ink)">⏰ 看山叫醒闹钟</span>
+              <input class="input" type="time" id="petAlarmTime" value="07:30" style="width:108px;padding:5px 8px" />
+              <input class="input" id="petAlarmLabel" value="清晨起床 · 开启元气一天" style="flex:1;min-width:130px;padding:5px 9px" placeholder="闹钟备注…" />
+              <button class="btn sm primary" id="btnPetAlarmSet">设定闹钟</button>
+              <button class="btn sm" id="btnPetAlarmDemo" style="border-color:rgba(166,61,51,.35);color:var(--cinnabar)">🔔 试听看山叫醒</button>
+              <span class="muted" id="petAlarmStatus" style="font-size:12px"></span>
+            </div>
+            <div class="row" style="gap:7px;flex-wrap:wrap">
+              <span style="font-size:12.5px;font-weight:700;color:var(--ink)">🌤️ 每日天气提醒</span>
+              <input class="input" id="petWeatherCity" value="深圳" style="width:92px;padding:5px 8px" placeholder="城市名" />
+              <button class="btn sm primary" id="btnPetWeather">查天气并让看山播报</button>
+              <span class="muted" id="petWeatherStatus" style="font-size:12px">点击实时获取天气，看山会按当前性格提醒穿衣与带伞</span>
+            </div>
+            <div class="row" style="gap:7px;flex-wrap:wrap">
+              <span style="font-size:12.5px;font-weight:700;color:var(--ink)">🧮 看山小算盘</span>
+              <input class="input" id="petCalcInput" style="flex:1;min-width:150px;padding:5px 9px" placeholder="输入算式，如 (128+72)*3 或 2026/15…" />
+              <button class="btn sm" id="btnPetCalc">算一下</button>
+              <span class="muted" id="petCalcOut" style="font-size:12.5px;font-weight:700;color:var(--moss)"></span>
+            </div>
+          </div>
           <div class="card col" style="gap:6px;padding:10px 14px">
             <label class="row" style="cursor:pointer"><input type="checkbox" id="chkObserve" /> <strong>允许看山观察前台应用</strong><span class="muted">（默认关闭 · 隐私最小化，仅在本机临时参考应用名）</span></label>
             <label class="row" style="cursor:pointer"><input type="checkbox" id="chkAnalyze" checked /> <strong>允许看山分析行为生成待办</strong><span class="muted">（不读取屏幕内容，Windows 原生版支持实时文档标题汇总）</span></label>
@@ -2735,6 +2766,173 @@ $("petChatInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preven
     }
   });
   imgWrap.addEventListener("dblclick", ()=>{ el.classList.toggle("frameless"); });
+})();
+
+// ===== 桌宠系统级生活陪伴：看山叫醒闹钟 / 实时天气提醒 / 看山小算盘 =====
+(function initPetOsTools(){
+  function playGentleChime(){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      const ctx = new AC();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i)=>{
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const t = ctx.currentTime + i * 0.16;
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.14, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.6);
+      });
+    }catch(_){}
+  }
+
+  function roleWakeLine(timeStr, label){
+    const r = ROLES[state.petRole] || ROLES[0];
+    const nick = (state.customPet && state.customPet.enabled && state.customPet.nickname) ? state.customPet.nickname : r.name;
+    const tag = label ? `（${label}）` : "";
+    if(r.name === "陈") return `${nick}：${timeStr} 到了${tag}。别赖床了，先花三分钟把今天最重要的一件事列出来。`;
+    if(r.name === "阿柚") return `${nick}：……都 ${timeStr} 了还在睡${tag}，早饭都要凉了，快起来啦。`;
+    if(r.name === "小满") return `${nick}：诶，${timeStr} 了${tag}～像展开一页新宣纸一样，慢慢伸个懒腰起床吧。`;
+    if(r.name === "大鹏") return `${nick}：走！${timeStr} 准点叫醒${tag}——先喝半杯温水、活动下肩膀，今天状态拉满！`;
+    return `${nick}：嗯，${timeStr} 了${tag}。昨晚睡得好吗？赖床两分钟就起来喝口温水吧，我在呢。`;
+  }
+
+  function roleWeatherLine(city, temp, cond, needUmbrella){
+    const r = ROLES[state.petRole] || ROLES[0];
+    const nick = (state.customPet && state.customPet.enabled && state.customPet.nickname) ? state.customPet.nickname : r.name;
+    const wear = temp <= 12 ? "有点冷，记得加件厚外套" : (temp <= 22 ? "体感很舒服，穿件薄外套刚好" : "偏暖，穿轻便透气些");
+    const rain = needUmbrella ? "，顺手带把伞" : "";
+    if(r.name === "陈") return `${nick}：${city}现在 ${temp}°C（${cond}）。结论：${wear}${rain}。`;
+    if(r.name === "阿柚") return `${nick}：……随便你穿什么啦。不过${city}现在 ${temp}°C（${cond}），${wear}${rain}，别着凉了。`;
+    if(r.name === "小满") return `${nick}：诶，窗外${city}是 ${temp}°C、${cond}呢，${wear}${rain}～`;
+    if(r.name === "大鹏") return `${nick}：早安播报！${city}此刻 ${temp}°C（${cond}），${wear}${rain}，出门走起！`;
+    return `${nick}：刚替你看了眼${city}的天气，现在 ${temp}°C、${cond}，${wear}${rain}。`;
+  }
+
+  let savedAlarm = null;
+  try{ savedAlarm = JSON.parse(localStorage.getItem("ks_pet_alarm") || "null"); }catch(_){}
+  if(savedAlarm && savedAlarm.time){
+    if($("petAlarmTime")) $("petAlarmTime").value = savedAlarm.time;
+    if($("petAlarmLabel") && savedAlarm.label) $("petAlarmLabel").value = savedAlarm.label;
+    if($("petAlarmStatus")) $("petAlarmStatus").textContent = savedAlarm.active ? `已设 ${savedAlarm.time} 准点叫醒` : "未开启";
+  }
+
+  function triggerWake(timeStr, label){
+    playGentleChime();
+    showPet(true);
+    const msg = roleWakeLine(timeStr, label);
+    setPetBubble(msg, true);
+    state.diary.unshift({ at: nowStr(), kind: "待办", text: `⏰ 叫醒闹钟（${timeStr}）：${msg}` });
+    renderDiary(true);
+    toast("⏰ 刘看山正在叫醒你！");
+  }
+
+  if($("btnPetAlarmSet")){
+    $("btnPetAlarmSet").onclick = ()=>{
+      const time = ($("petAlarmTime").value || "07:30").trim();
+      const label = ($("petAlarmLabel").value || "").trim().slice(0, 32);
+      const active = !(savedAlarm && savedAlarm.active && savedAlarm.time === time && savedAlarm.label === label);
+      savedAlarm = { time, label, active, lastFired: "" };
+      try{ localStorage.setItem("ks_pet_alarm", JSON.stringify(savedAlarm)); }catch(_){}
+      $("petAlarmStatus").textContent = active ? `✅ 已设定 ${time} 叫醒` : "已关闭闹钟";
+      $("btnPetAlarmSet").textContent = active ? "关闭闹钟" : "设定闹钟";
+      if(active){
+        showPet(true);
+        setPetBubble(`好，我记下 ${time} 的闹钟了（${label || "准点叫醒"}），到时候准时叫你。`, true);
+        toast(`⏰ 已设定 ${time} 看山叫醒闹钟`);
+      }
+    };
+  }
+  if($("btnPetAlarmDemo")){
+    $("btnPetAlarmDemo").onclick = ()=>{
+      const time = ($("petAlarmTime").value || "07:30").trim();
+      const label = ($("petAlarmLabel").value || "清晨起床").trim();
+      triggerWake(time, label);
+    };
+  }
+
+  setInterval(()=>{
+    if(!savedAlarm || !savedAlarm.active) return;
+    const d = new Date();
+    const hhmm = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+    const dayKey = d.toDateString() + " " + hhmm;
+    if(hhmm === savedAlarm.time && savedAlarm.lastFired !== dayKey){
+      savedAlarm.lastFired = dayKey;
+      try{ localStorage.setItem("ks_pet_alarm", JSON.stringify(savedAlarm)); }catch(_){}
+      triggerWake(savedAlarm.time, savedAlarm.label);
+    }
+  }, 5000);
+
+  const CITY_COORDS = {
+    "深圳": [22.5431, 114.0579], "北京": [39.9042, 116.4074], "上海": [31.2304, 121.4737],
+    "广州": [23.1291, 113.2644], "杭州": [30.2741, 120.1551], "成都": [30.5728, 104.0668],
+    "武汉": [30.5928, 114.3055], "南京": [32.0603, 118.7969], "西安": [34.3416, 108.9398],
+    "重庆": [29.5630, 106.5516], "苏州": [31.2989, 120.5853], "厦门": [24.4798, 118.0894]
+  };
+  function wmoText(code){
+    if(code === 0) return ["晴朗", false];
+    if(code <= 3) return ["多云", false];
+    if(code <= 48) return ["薄雾", false];
+    if(code <= 67 || (code >= 80 && code <= 82)) return ["小雨", true];
+    if(code <= 77) return ["降雪", true];
+    return ["阵雨", true];
+  }
+
+  if($("btnPetWeather")){
+    $("btnPetWeather").onclick = async ()=>{
+      const city = ($("petWeatherCity").value || "深圳").trim().slice(0, 16);
+      const st = $("petWeatherStatus");
+      $("btnPetWeather").disabled = true;
+      st.textContent = `正在获取 ${city} 实时天气…`;
+      let temp = 22, cond = "晴转多云", needUmbrella = false, live = false;
+      try{
+        let lat, lon;
+        if(CITY_COORDS[city]){ [lat, lon] = CITY_COORDS[city]; }
+        else{
+          const gr = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=zh&format=json`);
+          const gd = await gr.json();
+          if(gd && gd.results && gd.results[0]){ lat = gd.results[0].latitude; lon = gd.results[0].longitude; }
+        }
+        if(lat !== undefined){
+          const wr = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+          const wd = await wr.json();
+          if(wd && wd.current_weather){
+            temp = Math.round(wd.current_weather.temperature);
+            const [ct, umb] = wmoText(Number(wd.current_weather.weathercode || 0));
+            cond = ct; needUmbrella = umb; live = true;
+          }
+        }
+      }catch(_){}
+      st.textContent = `${live ? "实时" : "演示"} · ${city} ${temp}°C · ${cond}`;
+      showPet(true);
+      const msg = roleWeatherLine(city, temp, cond, needUmbrella);
+      setPetBubble(msg, true);
+      state.diary.unshift({ at: nowStr(), kind: "内心", text: `🌤️ 天气播报（${city} ${temp}°C ${cond}）：${msg}` });
+      renderDiary(true);
+      $("btnPetWeather").disabled = false;
+    };
+  }
+
+  function runPetCalc(){
+    const raw = ($("petCalcInput").value || "").trim().replace(/×/g,"*").replace(/÷/g,"/").replace(/（/g,"(").replace(/）/g,")");
+    if(!raw){ toast("输入一个算式试试，例如 (128+72)*3"); return; }
+    if(!/^[0-9+\-*/().\s%]+$/.test(raw)){ toast("目前支持数字和 + - * / ( ) 运算"); return; }
+    try{
+      const val = Function('"use strict"; return (' + raw + ')')();
+      if(typeof val !== "number" || !isFinite(val)) throw new Error("invalid");
+      const pretty = Number.isInteger(val) ? String(val) : String(Number(val.toFixed(4)));
+      $("petCalcOut").textContent = "= " + pretty;
+      showPet(true);
+      setPetBubble(`算好啦：${raw} = ${pretty}。以后手机里这些零碎小计算也都可以直接丢给我。`, true);
+    }catch(_){ toast("算式格式好像有点小问题，检查下括号或运算符"); }
+  }
+  if($("btnPetCalc")) $("btnPetCalc").onclick = runPetCalc;
+  if($("petCalcInput")) $("petCalcInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); runPetCalc(); } });
 })();
 
 // ===================== PAGE 4: 模型分配师 =====================
