@@ -455,7 +455,7 @@ textarea{resize:none;line-height:1.65}
     <div class="k3d-brand">
       <img id="k3dBrandAvatar" alt="刘看山" />
       <div>
-        <div class="k3d-brand-title">陪你看山 · 五峰小岛</div>
+        <div class="k3d-brand-title">陪你看山 · 青绿浮岛</div>
         <div class="k3d-brand-sub" id="k3dBrandSub">上帝视角 · 点地面漫步 · 点建筑直达</div>
       </div>
     </div>
@@ -539,6 +539,12 @@ textarea{resize:none;line-height:1.65}
               <span class="muted" id="draftMeta">0 字 · 写下草稿后点击「送去围读」</span>
             </div>
             <textarea id="draftInput" style="flex:1;min-height:150px" placeholder="写下你准备发到知乎的回答、想法或文章草稿（知乎登录后也可点下方「📥 我的知乎创作」一键导入），交给五座看山先围读把关…"></textarea>
+            <div class="quick-chips" id="reviewChips">
+              <span class="muted" style="font-size:11.5px">一键试读（自动触发真 AI + 知乎对照）：</span>
+              <button type="button" class="quick-chip" data-rchip="找第一份实习时，我认为所有人都应该优先考虑名气大的公司。后来才发现，进去之后每天都在重复整理表格，完全接触不到核心业务。其实比起公司光环，面试时直接问清楚每周最常做的三件事，更能避免入职后的巨大落差。">实习选大厂还是看业务</button>
+              <button type="button" class="quick-chip" data-rchip="很多人说 AI 很快就会彻底取代初级程序员，我觉得这是必然的。现在写增删改查和前端页面，大模型几秒钟就能出代码。以后普通开发者如果不懂产品设计和系统架构，肯定会被淘汰。">AI 会取代初级程序员吗</button>
+              <button type="button" class="quick-chip" data-rchip="工作三年后我决定裸辞考研，身边的朋友都说我太冲动了，但我觉得趁年轻必须孤注一掷换个赛道，哪怕失败也不留遗憾。">工作三年要不要裸辞考研</button>
+            </div>
             <div class="row">
               <button class="btn primary" id="btnReview">送去围读</button>
               <button class="btn" id="btnMyZhihuDraft" style="display:none">📥 我的知乎创作</button>
@@ -738,7 +744,7 @@ textarea{resize:none;line-height:1.65}
         <div class="col" style="flex:1">
           <div class="tabs">
             <button class="tab-btn active" data-dtab="sim">离线演示 · 降本可视化</button>
-            <button class="tab-btn" data-dtab="live">在线多模型协作</button>
+            <button class="tab-btn" data-dtab="live">⚡ 在线多模型协作（云端真模型）</button>
           </div>
           <div class="tab-pane active" id="dpane-sim">
             <div class="split-38">
@@ -759,8 +765,9 @@ textarea{resize:none;line-height:1.65}
                   <option value="3000">3,000</option>
                   <option value="4000">4,000</option>
                 </select>
-                <div style="margin-top:auto">
+                <div class="row" style="margin-top:auto">
                   <button class="btn primary" id="btnSimRun">运行分工模拟</button>
+                  <button class="btn" id="btnSimToLive" style="border-color:rgba(166,61,51,.35);color:var(--cinnabar)">⚡ 去测云端真多模型 →</button>
                 </div>
               </div>
               <div class="col">
@@ -1495,6 +1502,14 @@ $("btnReview").onclick = async ()=>{
     $("reviewStatus").textContent = "已回退本机围读（" + err.message + "）";
   }finally{ $("btnReview").disabled = false; }
 };
+document.querySelectorAll("#reviewChips [data-rchip]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    if($("btnReview").disabled) return;
+    $("draftInput").value = btn.dataset.rchip;
+    $("draftInput").dispatchEvent(new Event("input"));
+    $("btnReview").click();
+  });
+});
 $("btnZhihuSearch").onclick = ()=>renderZhihuLinks($("zhihuQuery").value);
 $("carrySelect").onchange = function(){
   const target = this.value; this.value = "";
@@ -2729,6 +2744,7 @@ function switchDispatchTab(name){
   $("dpane-live").classList.toggle("active", name==="live");
 }
 document.querySelectorAll("[data-dtab]").forEach(b=>b.onclick=()=>switchDispatchTab(b.dataset.dtab));
+if($("btnSimToLive")) $("btnSimToLive").onclick = ()=>switchDispatchTab("live");
 
 function calcPlans(sc, prio, cap){
   const base = sc.jobs.map(j=>({ j, m:SIM_MODELS[2], tok:Math.ceil(j.tok*SIM_MODELS[2].tf), sec:j.sec*SIM_MODELS[2].sf, sc:SIM_MODELS[2].scores[j.cat] }));
@@ -3312,9 +3328,9 @@ function update3DIslandStatus(){
 function greetOn3DIsland(){
   if(!world3dApi || $("world3d").classList.contains("hidden")) return;
   if(state.auth.loggedIn && state.auth.user && state.auth.user.fullname){
-    world3dApi.say(`${state.auth.user.fullname}，欢迎回岛！想去青绿书阁还是月下圆亭坐坐？`, 4600);
+    world3dApi.say(`${state.auth.user.fullname}，欢迎回岛！想去青绿书阁、月下圆亭还是漂流渡口坐坐？`, 4600);
   }else if(state.cloud.hasCloudAI){
-    world3dApi.say("欢迎登岛！云端真 AI 与知乎实时接口已就绪，点建筑即可体验。", 4200);
+    world3dApi.say("欢迎登岛！云端真 AI 与知乎实时接口已就绪，点六座建筑即可体验。", 4200);
   }
 }
 

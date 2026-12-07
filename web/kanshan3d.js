@@ -1348,7 +1348,7 @@
       clearTimeout(speechTimer);
       speechTimer = setTimeout(() => speechEl.classList.remove("show"), duration || 3200);
     }
-    setTimeout(() => say("点一下地面或五座建筑，我就走过去。", 4200), 500);
+    setTimeout(() => say("点一下地面或六座建筑，我就走过去。", 4200), 500);
 
     // Footstep dust puffs
     const dustPool = [];
